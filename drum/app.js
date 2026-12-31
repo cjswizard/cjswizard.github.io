@@ -97,11 +97,11 @@ const partsIn=()=>Object.keys(NAMES).filter(p=>S.bars.some(b=>b.some(q=>[...q].s
 const btn=(id,on,t,a='')=>`<button id="${id}" aria-pressed="${!!on}" ${a}>${esc(t)}</button>`;
 function ui(){
   $('ttl').textContent=S.title||'제목 없음';$('info').textContent=`${S.num}/${S.den}박자, ${S.bars.length}마디, ${S.bpm?'원래 속도 '+S.bpm:'원래 속도 표시 없음'}`;
-  $('out').innerHTML=V.bpm+'<small>BPM</small>';$('bpm').value=V.bpm;
+  if(!$('bpmin'))$('out').innerHTML=`<span style="border-bottom:2px dotted">${V.bpm}</span><small>BPM</small>`;$('bpm').value=V.bpm;
   $('secs').innerHTML=btn('m-all',V.mode=='all','전체')+secs().map((q,i)=>btn('m-'+i,V.mode==i,`${q.name} ${q.from+1}–${q.to}마디`)).join('');
   $('r1').value=V.from+1;$('r2').value=V.to;$('r1').max=$('r2').max=S.bars.length;
   $('sws').innerHTML=[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>btn('w-'+k,V.sw==k,t)).join('');
-  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 소리'],['count','예비박'],['auto','반복할 때마다 +3'],['awake','화면 켜두기']].map(([k,t])=>btn('o-'+k,V[k],t)).join('');
+  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 소리'],['count','예비박'],['auto','반복할 때마다 +5'],['awake','화면 켜두기']].map(([k,t])=>btn('o-'+k,V[k],t)).join('');
   const p=partsIn();$('parts').innerHTML=p.length>1?'<span>들을 악기</span>'+p.map(k=>btn('p-'+k,!V.mute.includes(k),NAMES[k])).join(''):'';
   $('tip').textContent=edit!=null?'고칠 마디를 누르세요.':!$('fix').hidden?'틀린 마디를 누르면 번호가 위 칸에 들어갑니다.':'악보의 마디를 누르면 그 마디만 반복합니다.';
   const w=$('warn');w.hidden=!S.chk.length||edit!=null;if(!w.hidden){w.innerHTML='<div></div><button id="chkgo">차례로 확인하기</button>';w.firstChild.textContent=`${S.chk.length}개 마디는 읽기가 확실하지 않아요. 물음표가 붙은 마디(${S.chk.slice(0,8).map(i=>i+1).join(', ')}${S.chk.length>8?' 등':''})를 원본과 비교해 주세요.`;$('chkgo').onclick=()=>startEdit(S.chk[0])}
@@ -115,6 +115,13 @@ on('sws',k=>{V.sw=k;ui();saveV()});on('opts',k=>{V[k]=!V[k];if(k=='awake')V.awak
 on('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k];ui();saveV()});
 $('rgo').onclick=()=>{const n=S.bars.length,a=Math.max(1,Math.min(n,+$('r1').value||1)),b=Math.max(1,Math.min(n,+$('r2').value||n));setMode('r',Math.min(a,b)-1,Math.max(a,b))};
 const bpm=v=>{V.bpm=Math.max(30,Math.min(220,v));ui();saveV()};
+// BPM 숫자를 누르면 바로 입력
+{const o=$('out');o.tabIndex=0;o.setAttribute('role','button');o.setAttribute('aria-label','속도 직접 입력');o.style.cssText='cursor:pointer;min-width:84px;min-height:48px';
+const type=()=>{if($('bpmin'))return;o.innerHTML='<input id="bpmin" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" autocomplete="off" aria-label="속도, 30에서 220" style="width:84px;height:48px;text-align:center;font-size:28px;font-weight:700;padding:0;background:#fff;color:#8f0d13;border:0">';
+  const i=$('bpmin');i.value=V.bpm;i.focus();i.select();let ok=true,shut=false;
+  const end=()=>{if(shut)return;shut=true;const n=parseInt(i.value,10);i.remove();ok&&n>0?bpm(n):ui()};
+  i.oninput=()=>i.value=i.value.replace(/\D/g,'');i.onblur=end;i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();end()}if(e.key=='Escape'){ok=false;end()}}};
+o.onclick=type;o.onkeydown=e=>{if(e.target==o&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.stopPropagation();type()}}}
 $('dn').onclick=()=>bpm(V.bpm-5);$('up').onclick=()=>bpm(V.bpm+5);$('bpm').oninput=e=>bpm(+e.target.value);
 $('score').onclick=e=>{const b=e.target.closest('[data-b]')?.dataset.b??e.target.closest('[data-n]')?.dataset.n.split('-')[0];if(b==null)return;edit!=null?startEdit(+b):!$('fix').hidden?pickBar(+b):setMode('r',+b,+b+1)};
 
@@ -228,7 +235,7 @@ function tick(){
     else{const sl=slots(S.bars[b][sb]||'.');if(V.click)beep(next,.16,sb?1000:1500);
       if(V.drum)sl.forEach((t,i)=>{for(const l of t)if(!V.mute.includes(PART(l)))hit(l,next+B*warp(i/sl.length,sl.length,r))});
       q.push({t:next,B,b,n:sb,d:sl.length,sl,r})}
-    next+=B;if(++sb>=beatsOf(S)){sb=0;if(++si>=seq.length){si=0;if(seq[0]<0)si=1;if(V.auto&&V.bpm<220){V.bpm=Math.min(220,V.bpm+3);ui();saveV()}}}
+    next+=B;if(++sb>=beatsOf(S)){sb=0;if(++si>=seq.length){si=0;if(seq[0]<0)si=1;if(V.auto&&V.bpm<220){V.bpm=Math.min(220,V.bpm+5);ui();saveV()}}}
   }
 }
 const label=t=>{if($('play').textContent!=t)$('play').textContent=t};
