@@ -96,7 +96,7 @@ const seqOf=()=>V.mode=='all'?buildOrder(S):Array.from({length:V.to-V.from},(_,i
 const partsIn=()=>Object.keys(NAMES).filter(p=>S.bars.some(b=>b.some(q=>[...q].some(c=>LET.includes(c.toLowerCase())&&PART(c)==p))));
 const btn=(id,on,t,a='')=>`<button id="${id}" aria-pressed="${!!on}" ${a}>${esc(t)}</button>`;
 function ui(){
-  $('ttl').textContent=S.title||'제목 없음';$('info').textContent=`${S.num}/${S.den}박자, ${S.bars.length}마디, ${S.bpm?'원래 속도 '+S.bpm:'원래 속도 표시 없음'}`;
+  if(!$('tin'))$('ttl').textContent=S.title||'제목 없음';$('info').textContent=`${S.num}/${S.den}박자, ${S.bars.length}마디, ${S.bpm?'원래 속도 '+S.bpm:'원래 속도 표시 없음'}`;
   if(!$('bpmin'))$('out').innerHTML=`<span style="border-bottom:2px dotted">${V.bpm}</span><small>BPM</small>`;$('bpm').value=V.bpm;
   $('secs').innerHTML=btn('m-all',V.mode=='all','전체')+secs().map((q,i)=>btn('m-'+i,V.mode==i,`${q.name} ${q.from+1}–${q.to}마디`)).join('');
   $('r1').value=V.from+1;$('r2').value=V.to;$('r1').max=$('r2').max=S.bars.length;
@@ -115,6 +115,13 @@ on('sws',k=>{V.sw=k;ui();saveV()});on('opts',k=>{V[k]=!V[k];if(k=='awake')V.awak
 on('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k];ui();saveV()});
 $('rgo').onclick=()=>{const n=S.bars.length,a=Math.max(1,Math.min(n,+$('r1').value||1)),b=Math.max(1,Math.min(n,+$('r2').value||n));setMode('r',Math.min(a,b)-1,Math.max(a,b))};
 const bpm=v=>{V.bpm=Math.max(30,Math.min(220,v));ui();saveV()};
+// 제목 고치기: 제목이나 옆의 버튼을 누르면 바로 입력
+{const h=$('ttl'),b=document.createElement('button');b.id='tbtn';b.textContent='제목 고치기';b.style.cssText='font-size:14px;margin-top:8px';h.after(b);h.style.cursor='pointer';
+const type=()=>{if($('tin'))return;const s=S;h.innerHTML='<input id="tin" maxlength="80" enterkeyhint="done" autocomplete="off" aria-label="악보 제목" style="width:100%;height:52px;font:700 22px \'Noto Sans KR\',sans-serif;background:#fff;color:#1a1210;border:0">';b.textContent='저장';
+  const i=$('tin');i.value=S.title;i.focus();i.select();let ok=true,shut=false;
+  const end=()=>{if(shut)return;shut=true;const t=i.value.trim();i.remove();b.textContent='제목 고치기';if(ok&&t&&S.id==s.id&&t!=S.title){S.title=t;store(S)}ui();if(!$('home').hidden)home(true)};
+  i.onblur=()=>setTimeout(end,150);i.onkeydown=e=>{e.stopPropagation();if(e.isComposing)return;if(e.key=='Enter'){e.preventDefault();end()}if(e.key=='Escape'){ok=false;end()}}};
+h.onclick=type;b.onclick=()=>{if(!$('tin'))type();else $('tin').blur()}}
 // BPM 숫자를 누르면 바로 입력
 {const o=$('out');o.tabIndex=0;o.setAttribute('role','button');o.setAttribute('aria-label','속도 직접 입력');o.style.cssText='cursor:pointer;min-width:84px;min-height:48px';
 const type=()=>{if($('bpmin'))return;o.innerHTML='<input id="bpmin" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" autocomplete="off" aria-label="속도, 30에서 220" style="width:84px;height:48px;text-align:center;font-size:28px;font-weight:700;padding:0;background:#fff;color:#8f0d13;border:0">';
