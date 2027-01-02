@@ -89,16 +89,17 @@ $('share').onclick=async()=>{const m=$('shmsg');m.textContent='';let u;try{u=awa
 const secs=()=>S.sec.map((q,i)=>({name:q.name,from:q.bar,to:S.sec.slice(i+1).find(r=>r.bar>q.bar)?.bar??S.bars.length})).filter(q=>q.from<S.bars.length);
 const seqOf=()=>V.mode=='all'?buildOrder(S):Array.from({length:V.to-V.from},(_,i)=>V.from+i);
 const partsIn=()=>Object.keys(NAMES).filter(p=>S.bars.some(b=>b.some(q=>[...q].some(c=>LET.includes(c.toLowerCase())&&PART(c)==p))));
+const pick=(type,name,id,on,t)=>`<label><input type="${type}" id="${id}"${name?` name="${name}"`:''}${on?' checked':''}>${esc(t)}</label>`;
 const btn=(id,on,t,a='')=>`<button id="${id}" aria-pressed="${!!on}" ${a}>${esc(t)}</button>`;
 function ui(){
   if(!$('tin'))$('ttl').textContent=S.title||'제목 없음';$('info').textContent=`${S.num}/${S.den}박자, ${S.bars.length}마디, ${S.bpm?'원래 속도 '+S.bpm:'원래 속도 표시 없음'}`;
   if(!$('bpmin'))$('out').innerHTML=`<span style="border-bottom:2px dotted">${V.bpm}</span><small>BPM</small>`;$('bpm').value=V.bpm;
   $('allb').innerHTML=btn('m-all',V.mode=='all','전체');$('secs').innerHTML=secs().map((q,i)=>btn('m-'+i,V.mode==i,`${q.name} ${q.from+1}–${q.to}`)).join('');$('rgo').setAttribute('aria-pressed',V.mode=='r');
-  $('snds').innerHTML='<span>드럼 소리</span>'+SND.map(([k,t])=>btn('k-'+k,k==kitK,t)).join('');
+  $('snds').innerHTML=SND.map(([k,t])=>pick('radio','snd','k-'+k,k==kitK,t)).join('');
   $('r1').value=V.from+1;$('r2').value=V.to;$('r1').max=$('r2').max=S.bars.length;
-  $('sws').innerHTML='<span>리듬 느낌</span>'+[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>btn('w-'+k,V.sw==k,t)).join('');
-  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 소리'],['count','예비박'],['auto','반복할 때마다 +5'],['awake','화면 켜두기']].map(([k,t])=>btn('o-'+k,V[k],t)).join('');
-  const p=partsIn();$('parts').innerHTML=p.length>1?'<span>들을 악기</span>'+p.map(k=>btn('p-'+k,!V.mute.includes(k),NAMES[k])).join(''):'';
+  $('sws').innerHTML=[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>pick('radio','sw','w-'+k,V.sw==k,t)).join('');
+  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 연주'],['count','시작 전 예비박'],['auto','반복마다 속도 +5'],['awake','화면 켜두기']].map(([k,t])=>pick('checkbox','','o-'+k,V[k],t)).join('');
+  const p=partsIn();$('partbx').hidden=p.length<2;$('parts').innerHTML=p.map(k=>pick('checkbox','','p-'+k,!V.mute.includes(k),NAMES[k])).join('');
   $('tip').textContent=edit!=null?'고칠 마디를 누르세요.':!$('fix').hidden?'틀린 마디를 누르면 번호가 위 칸에 들어갑니다.':'악보의 마디를 누르면 그 마디만 반복합니다.';
   const w=$('warn');w.hidden=!S.chk.length||edit!=null;if(!w.hidden){w.innerHTML='<div></div><button id="chkgo">차례로 확인하기</button>';w.firstChild.textContent=`${S.chk.length}개 마디는 읽기가 확실하지 않아요. 물음표가 붙은 마디(${S.chk.slice(0,8).map(i=>i+1).join(', ')}${S.chk.length>8?' 등':''})를 원본과 비교해 주세요.`;$('chkgo').onclick=()=>startEdit(S.chk[0])}
   $('ebtn').setAttribute('aria-pressed',edit!=null||!$('fix').hidden);
@@ -106,10 +107,11 @@ function ui(){
 function draw(){if(!S||$('prac').hidden)return;geo=drawScore($('score'),S,{edit,from:V.mode=='all'?null:V.from,to:V.to});head=$('score').querySelector('#hd');lit=null;qsoft()}
 const setMode=(m,f,t)=>{const was=!!timer;stop();V.mode=m;V.from=m=='all'?0:f;V.to=m=='all'?S.bars.length:t;ui();draw();if(was)play()};
 const on=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.id.slice(2),b),$(b.id)?.focus({preventScroll:true})});
+const onPick=(id,f)=>$(id).addEventListener('change',e=>{const i=e.target.id;f(i.slice(2));$(i)?.focus({preventScroll:true})});
 on('allb',()=>setMode('all'));on('secs',k=>{const q=secs()[k];setMode(+k,q.from,q.to)});
-on('snds',k=>pickKit(k));
-on('sws',k=>{V.sw=k;ui();saveV()});on('opts',k=>{V[k]=!V[k];if(k=='awake')V.awake?stayOn():letOff();ui();saveV()});
-on('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k];ui();saveV()});
+onPick('snds',k=>pickKit(k));
+onPick('sws',k=>{V.sw=k;ui();saveV()});onPick('opts',k=>{V[k]=!V[k];if(k=='awake')V.awake?stayOn():letOff();ui();saveV()});
+onPick('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k];ui();saveV()});
 $('rgo').onclick=()=>{const n=S.bars.length,a=Math.max(1,Math.min(n,+$('r1').value||1)),b=Math.max(1,Math.min(n,+$('r2').value||n));setMode('r',Math.min(a,b)-1,Math.max(a,b))};
 const bpm=v=>{V.bpm=Math.max(30,Math.min(220,v));ui();saveV()};
 // 제목 고치기: 제목이나 옆의 버튼을 누르면 바로 입력
