@@ -20,22 +20,42 @@ const pend={},busyDoc={};
 let PUB=null,pubCol=null,boss=false;
 const pubDoc=s=>{const {title,bpm,num,den,swing,sec,rep,bars,at,pos}=s;return{json:JSON.stringify({id:s.id,title,bpm,num,den,swing,sec,rep,bars,at,pos}),at}};
 async function publish(id,on){if(!pubCol)return false;try{const s=lib[id];if(on&&s)await pubCol.doc(id).set(pubDoc(s));else await pubCol.doc(id).delete();return true}catch{return false}}
+// 내 악보를 고치면 공용 사본도 따라간다. 중간에 끊겼던 것도 다음에 열 때 여기서 맞춰진다
+function follow(){if(boss&&PUB&&col)for(const k in PUB){const s=lib[k];if(s?.sync&&s.at>PUB[k].at)publish(k,true)}}
+// 공용 악보 전체를 구글 시트에 그대로 옮긴다. 웹앱은 이 시트를 읽는다. 늘 전체를 덮어쓰므로 다시 보내도 괜찮다
+const SHEET='1IqPwTa_txDdrZw0jK_pauZdhU5xDqdz_-MnaTAiXZ4k',SHMAX=300;
+let shT=0,shBusy=false,shTry=0;
+const shSay=(t,again)=>{const p=$('syncmsg');p.textContent=t;if(again){const b=document.createElement('button');b.textContent='다시 보내기';b.style.marginInlineStart='8px';b.onclick=()=>{shTry=0;toSheet(0)};p.append(b)}};
+const shRows=()=>{const L=Object.values(PUB).sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at).slice(0,SHMAX),a=[['곡명','원래 속도','마디 수','악보 데이터 (앱이 자동으로 씁니다. 고치지 마세요)'],...L.map(s=>["'"+(s.title||'제목 없음'),s.bpm||'',s.bars.length,pubDoc(s).json])];while(a.length<=SHMAX)a.push(['','','','']);return a};
+function toSheet(ms=600){if(!boss||!PUB)return;clearTimeout(shT);shT=setTimeout(async()=>{if(shBusy)return;const v=shRows(),key=JSON.stringify(v);if(jget('ds-sheet','')==key)return;
+  shBusy=true;shSay('웹앱 공용 목록에 반영하는 중이에요.');let e=null;
+  try{const m=await window.claude.use('mcp');if(!m)throw{code:'none'};await m.callTool('Google Sheets','update_values',{spreadsheetId:SHEET,range:'A1:D'+(SHMAX+1),values:v});jset('ds-sheet',key);shTry=0;shSay('웹앱 공용 목록에도 반영됐어요.')}catch(x){e=x||{}}
+  shBusy=false;
+  if(e){if(e.retryable&&shTry++<1){toSheet(Math.max(4000,+e.retryAfterMs||0));return}
+    shSay(({needs_reauth:'구글 시트 연결이 풀려서 웹앱 공용 목록에 반영하지 못했어요. Claude 설정의 커넥터에서 Google Sheets를 다시 연결해 주세요.',server_not_connected:'Google Sheets 커넥터를 찾지 못해 웹앱 공용 목록에 반영하지 못했어요. Claude 설정의 커넥터를 확인해 주세요.',approval_required:'구글 시트 사용을 허용해야 웹앱 공용 목록에 반영돼요.',user_declined:'구글 시트 사용을 허용해야 웹앱 공용 목록에 반영돼요.',blocked_by_policy:'구글 시트 쓰기가 막혀 있어 웹앱 공용 목록에 반영하지 못했어요.'})[e.code]||'웹앱 공용 목록에 반영하지 못했어요. 인터넷 연결을 확인해 주세요.',true)}
+  else toSheet()},ms)}
+// 웹앱에서 시트를 읽는다
+async function fromSheet(){const u='https://docs.google.com/spreadsheets/d/'+SHEET;
+  for(const q of['/gviz/tq?tqx=out:csv&headers=1&tq=select%20D&_='+Date.now(),'/export?format=csv&_='+Date.now()])try{const r=await fetch(u+q,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?.(8000)});if(!r.ok)continue;const t=await r.text();if(!t.includes('악보 데이터'))continue;
+    const L=[];for(const m of t.matchAll(/"((?:[^"]|"")*)"/g)){if(m[1][0]!='{')continue;try{const s=JSON.parse(m[1].replace(/""/g,'"'));if(valid(s))L.push(tidy(s))}catch{}}
+    jset('ds-pub',L);return L}catch{}
+  return null}
 async function push(id){if(!col||id=='demo')return;if(busyDoc[id]){pend[id]=1;return}busyDoc[id]=1;const s=lib[id],at=s?.at;
   try{if(s){const {sync,...d}=s;d.by=s.by||me;await col.doc(id).set({json:JSON.stringify(d),at,by:d.by});s.by=d.by;if(s.at==at)s.sync=true}else{await col.doc(id).delete()}
-    if(boss&&PUB?.[id])await publish(id,!!s)}
+    if(boss&&PUB?.[id])await publish(id,!!s);if(boss&&PUB&&s&&PUB[id])follow()}
   catch{}
   busyDoc[id]=0;jset('ds-lib',lib);if(!$('home').hidden)home(true);if(pend[id]){pend[id]=0;push(id)}}
 let tm={};const store=s=>{if(s.id=='demo'){delete lib.demo;s.id='s'+Date.now().toString(36);history.replaceState(null,'','#'+s.id);lib.demo=copy(DEMO)}s.at=Date.now();s.sync=false;lib[s.id]=s;jset('ds-lib',lib);clearTimeout(tm[s.id]);tm[s.id]=setTimeout(()=>push(s.id),800)};
 const parse=x=>{try{const d=x.data(),s=JSON.parse(d.json);return valid(s)?{...tidy(s),id:x.id,by:String(d.by||s.by||''),sync:true}:null}catch{return null}};
 if(document.documentElement.dataset.web)for(const k in lib)if(lib[k].sync&&k!='demo')delete lib[k]; // 예전 공용 목록에서 받아 둔 것은 지운다
 (async()=>{try{const d=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');if(!d)return;
-  const pc=d.collection('scores');pc.onSnapshot(g=>{if(g.metadata?.fromCache)return;pubCol=pc;PUB={};for(const x of g.docs){const s=parse(x);if(s)PUB[x.id]=s}if(!$('imp').hidden)shop();if(man&&!$('home').hidden)home(true)},()=>{});
-  if(!u)return;try{boss=await u.isOwner()||false}catch{}me=await u.id()||'';if(!me)return;const c=d.collection('data/users/'+me);let first=true;
+  const pc=d.collection('scores');pc.onSnapshot(g=>{if(g.metadata?.fromCache)return;pubCol=pc;PUB={};for(const x of g.docs){const s=parse(x);if(s)PUB[x.id]=s}follow();toSheet();if(!$('imp').hidden)shop();if(man&&!$('home').hidden)home(true)},()=>{});
+  if(!u)return;try{boss=await u.isOwner()||false}catch{}toSheet();me=await u.id()||'';if(!me)return;const c=d.collection('data/users/'+me);let first=true;
   c.onSnapshot(g=>{if(g.metadata?.fromCache)return;const seen={},cur=S&&lib[S.id];
     for(const x of g.docs){const s=parse(x);seen[x.id]=1;if(!s||gone.includes(x.id))continue;const l=lib[x.id];if(!l||l.at<s.at||(l.at==s.at&&!l.sync))lib[x.id]=s}
     for(const k in lib)if(!seen[k]&&lib[k].sync&&k!='demo')delete lib[k];
     if(first){first=false;col=c;for(const k in lib)if(!lib[k].sync&&k!='demo')push(k)}
-    jset('ds-lib',lib);
+    jset('ds-lib',lib);follow();
     if(!$('home').hidden)home(true);else if(S&&cur&&lib[S.id]!==cur&&lib[S.id]&&edit==null&&!timer&&$('fix').hidden)open(S.id)
   },()=>{})}catch{}})();
 // 원본 사진 조각은 이 기기에만
@@ -64,14 +84,14 @@ function home(keep){
     q('.u').onclick=()=>mv(-1,'.u');q('.d').onclick=()=>mv(1,'.d');
     const x=q('.x');x.textContent=sure==s.id?'정말 삭제':'삭제';x.classList.toggle('sure',sure==s.id);
     x.onclick=()=>{if(sure==s.id){sure='';delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id))}else{sure=s.id;setTimeout(()=>{if(sure==s.id){sure='';if(man)home(true)}},4000)}home(true)};
-    if(boss&&PUB){const l=document.createElement('label');l.className='pb';l.innerHTML='<input type="checkbox">공용으로 올리기';const c=l.firstChild;c.checked=!!PUB[s.id];c.onchange=async()=>{c.disabled=true;const on=c.checked,ok=await publish(s.id,on);c.disabled=false;if(!ok)c.checked=!on;$('manmsg').textContent=ok?(on?'공용으로 올렸어요.':'공용에서 내렸어요.')+' 웹앱에는 Claude에게 "공용 목록 업데이트 해"라고 하면 반영됩니다.':'공용 목록을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'};li.append(l)}
+    if(boss&&PUB){const l=document.createElement('label');l.className='pb';l.innerHTML='<input type="checkbox">공용으로 올리기';const c=l.firstChild;c.checked=!!PUB[s.id];c.onchange=async()=>{c.disabled=true;const on=c.checked,ok=await publish(s.id,on);c.disabled=false;if(!ok)c.checked=!on;$('manmsg').textContent=ok?(on?'공용으로 올렸어요.':'공용에서 내렸어요.'):'공용 목록을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'};li.append(l)}
     ul.append(li)});if(!man)$('manmsg').textContent=''}
 // ---- 가져오기
 let shopMsg='';
 const same=(a,b)=>JSON.stringify([a.title,a.bars])==JSON.stringify([b.title,b.bars]);
 async function shop(){
-  let L;if(PUB)L=Object.values(PUB);else{try{const r=await fetch('public.json',{cache:'no-cache'});if(!r.ok)throw 0;L=(await r.json()).filter(valid).map(x=>({...tidy(x)}))}catch{$('impmsg').textContent='공용 악보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';return}}
-  L.sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at);$('impmsg').textContent=L.length?shopMsg:'아직 공용으로 올라온 악보가 없어요.';const ul=$('implist');ul.textContent='';
+  let L,old=false;const web=!!document.documentElement.dataset.web;if(PUB)L=Object.values(PUB);else if(web&&(L=await fromSheet()));else if(web&&jget('ds-pub',null)){old=true;L=jget('ds-pub',[]).filter(valid).map(tidy)}else{try{const r=await fetch('public.json',{cache:'no-cache'});if(!r.ok)throw 0;L=(await r.json()).filter(valid).map(x=>({...tidy(x)}))}catch{$('impmsg').textContent='공용 악보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';return}}
+  L.sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at);$('impmsg').textContent=L.length?shopMsg||(old?'새 목록을 받지 못해 전에 받아 둔 목록을 보여 드려요.':''):'아직 공용으로 올라온 악보가 없어요.';const ul=$('implist');ul.textContent='';
   for(const s of L){const li=document.createElement('li');li.innerHTML='<div><b></b><small></small></div><button></button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
     const all=Object.values(lib).filter(x=>x.id!='demo'),own=lib[s.id],got=all.find(x=>x.src==s.id&&x.srcAt>=s.at)||all.find(x=>same(x,s)),older=!got&&all.some(x=>x.src==s.id),b=li.querySelector('button');
     b.disabled=!!(own||got);b.textContent=own||got?'추가됨':older?'새 버전 추가':'추가';
