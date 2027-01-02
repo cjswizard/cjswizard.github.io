@@ -112,3 +112,29 @@ Reply with the full JSON for ALL ${q.old.length} measures (or the corrected numb
   const out=[];m.forEach((b,i)=>out.push(b==='%'||(Array.isArray(b)&&b[0]=='%')?[...(out[i-1]||q.old[0])]:Array.from({length:nb},(_,k)=>cleanBeat(Array.isArray(b)?b[k]:'.'))));
   return out;
 }
+
+// ---- 사용자가 자기 Claude에 직접 보낼 요청문과, 그 답을 악보로 바꾸기
+const PAGE_ASK=`첨부한 드럼 악보 사진을 읽어서 아래 형식의 JSON 코드 블록 하나로만 답해 줘. 설명은 쓰지 마.
+
+{"title":"","bpm":null,"num":4,"den":4,"swing":0,"measures":[["x x","x x","x x","x x"]],"repeatStart":[],"repeatEnd":[],"ending1":[],"sections":[{"i":0,"name":"A"}],"unsure":[]}
+
+- measures: every printed measure of the whole page, in order. One measure is an array with one string per beat (4 strings in 4/4, 3 in 3/4; in 6/8 and 12/8 a beat is a dotted quarter, so 2 and 4 strings). Cut time and common time are 4/4.
+- A beat string splits the beat into equal slots separated by spaces. "." is an empty slot (rest or held note). Slots per beat: 1 quarter, 2 eighths, 4 sixteenths, 8 thirty-seconds, 3 eighth triplet, 6 sextuplet or sixteenth triplets (in 6/8 and 12/8: 3 eighths, 6 sixteenths). Dotted eighth + sixteenth is "s . . s". Write swung notes as printed.
+- Notes struck together are written together, for example "xk". Letters: k bass drum, s snare, g ghost snare (small or in parentheses), i cross-stick or rim, x closed hi-hat (x above the top line), o open hi-hat (with a small circle), p hi-hat pedal (x below the staff), r ride (x on the top line), b ride bell (diamond), c crash (x above the staff on a ledger line), t high tom, m middle tom, f floor tom. If the page has a drum key, follow it. On a one-line staff filled heads are s.
+- Accents (>): write that letter in UPPERCASE. The accent belongs to the notehead straight below it. With stems up it appears just left of that note's own stem, so find the notehead under it and count its position in the beamed group.
+- A measure with only a whole rest still counts: write "." for every beat. Write out one-bar repeat signs (%) as a copy of the previous measure.
+- repeatStart: indexes (from 0) of measures with |: at their left. repeatEnd: indexes with :| at their right. ending1: index where a "1." bracket begins. sections: rehearsal marks or section names.
+- bpm: printed tempo or null. swing: 16 if sixteenths are marked as swung (two sixteenths = triplet), 8 if eighths are swung, else 0. unsure: indexes you could not read with confidence.
+- Read line by line, zooming in on each line. Do not guess a typical groove. Before answering, check that every measure has the right number of beats and that every accent mark is used once.`;
+function fromAnswer(text){
+  const t=String(text||'').replace(/[\u201c\u201d\u201e]/g,'"').replace(/\u00a0/g,' ');if(!t.trim())throw{say:'Claude의 답을 붙여 넣어 주세요.'};
+  const f=t.match(/```(?:json)?\s*([\s\S]*?)```/),i=t.indexOf('{'),j=t.lastIndexOf('}');let a=null;
+  for(const x of[f&&f[1],i>=0&&j>i&&t.slice(i,j+1)])if(x&&!a)try{a=JSON.parse(x)}catch{}
+  if(!a)throw{say:'답에서 악보를 찾지 못했어요. Claude의 답 아래 복사 버튼으로 전체를 복사해 주세요.'};
+  const ms=Array.isArray(a.measures)?a.measures.slice(0,400):[];if(!ms.length)throw{say:'답에 마디가 없어요. 악보 사진이 첨부됐는지 확인하고 다시 보내 주세요.'};
+  const s={title:String(a.title||'').slice(0,80)||'새 악보',bpm:+a.bpm>=30&&+a.bpm<=220?Math.round(+a.bpm):0,num:[2,3,4,5,6,7,9,12].includes(+a.num)?+a.num:4,den:+a.den==8?8:4,swing:[8,16].includes(+a.swing)?+a.swing:0,sec:[],rep:{s:[],e:[],f:[]},chk:[],line:[],bars:[]},nb=beatsOf(s);
+  ms.forEach((m,b)=>{if(m==='%'||(Array.isArray(m)&&m.length==1&&m[0]=='%'))return s.bars.push(b?[...s.bars[b-1]]:Array(nb).fill('.'));const q=Array.isArray(m)?m.map(cleanBeat):[];if(q.length!=nb)s.chk.push(b);s.bars.push(Array.from({length:nb},(_,i)=>q[i]||'.'))});
+  const n=ms.length;s.rep={s:ints(a.repeatStart,n),e:ints(a.repeatEnd,n),f:ints(a.ending1,n)};s.chk=[...new Set([...s.chk,...ints(a.unsure,n)])].sort((x,y)=>x-y);
+  for(const q of Array.isArray(a.sections)?a.sections:[])if(Number.isInteger(q?.i)&&q.i>=0&&q.i<n&&q.name)s.sec.push({bar:q.i,name:String(q.name).slice(0,16)});
+  return s;
+}

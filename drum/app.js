@@ -1,12 +1,13 @@
 {
-const KIT={"kn":[[0.302,0.45],[0.7724,0.45]],"ka":[[1.2429,0.5],[1.7633,0.5]],"xn":[[2.2837,0.22],[2.5241,0.22],[2.7645,0.22]],"xa":[[3.0049,0.28],[3.3053,0.28]],"on":[[3.6057,0.9]],"oa":[[4.5261,1.0]],"pn":[[5.5465,0.25]],"rn":[[5.8169,1.3],[7.1373,1.3]],"ra":[[8.4578,1.4]],"bn":[[9.8781,1.3]],"cn":[[11.1985,2.2]],"ca":[[13.419,2.4]],"tn":[[15.8394,0.7]],"ta":[[16.5598,0.8]],"fn":[[17.3802,0.9]],"fa":[[18.3006,1.0]],"in":[[19.321,0.4]],"gn":[[19.7414,0.4],[20.1618,0.4],[20.5822,0.4],[21.0026,0.4],[21.423,0.4],[21.8434,0.4],[22.2638,0.4],[22.6842,0.4]],"sn":[[23.1046,0.6],[23.7251,0.6],[24.3455,0.6]],"sa":[[24.9659,0.8],[25.7863,0.8],[26.6067,0.8],[27.4271,0.8]]};
+const KITS={"nk":{"kn":[[0.302,0.55],[0.8724,0.55]],"ka":[[1.4429,0.55],[2.0133,0.55]],"sn":[[2.5837,0.75],[3.3541,0.75],[4.1245,0.75]],"sa":[[4.8949,0.75],[5.6653,0.75],[6.4357,0.75]],"gn":[[7.2061,0.4],[7.6265,0.4],[8.0469,0.4],[8.4673,0.4],[8.8878,0.4],[9.3082,0.4]],"in":[[9.7286,0.45]],"xn":[[10.199,0.24],[10.4594,0.24],[10.7198,0.24]],"xa":[[10.9802,0.24],[11.2406,0.24]],"on":[[11.501,0.95]],"oa":[[12.4714,0.95]],"pn":[[13.4418,0.28]],"rn":[[13.7422,1.5],[15.2627,1.5]],"ra":[[16.7831,1.5]],"bn":[[18.3035,1.4]],"cn":[[19.7239,2.4]],"ca":[[22.1443,2.4]],"tn":[[24.5647,0.8]],"ta":[[25.3851,0.8]],"mn":[[26.2055,0.95]],"ma":[[27.1759,0.95]],"fn":[[28.1463,1.15]],"fa":[[29.3167,1.15]]},"dr":{"kn":[[0.302,0.55],[0.8724,0.55]],"ka":[[1.4429,0.55],[2.0133,0.55]],"sn":[[2.5837,0.75],[3.3541,0.75],[4.1245,0.75]],"sa":[[4.8949,0.75],[5.6653,0.75],[6.4357,0.75]],"gn":[[7.2061,0.4],[7.6265,0.4],[8.0469,0.4],[8.4673,0.4],[8.8878,0.4],[9.3082,0.4]],"in":[[9.7286,0.45]],"xn":[[10.199,0.24],[10.4594,0.24],[10.7198,0.24]],"xa":[[10.9802,0.24],[11.2406,0.24]],"on":[[11.501,0.95]],"oa":[[12.4714,0.95]],"pn":[[13.4418,0.28]],"rn":[[13.7422,1.5],[15.2627,1.5]],"ra":[[16.7831,1.5]],"bn":[[18.3035,1.4]],"cn":[[19.7239,2.4]],"ca":[[22.1443,2.4]],"tn":[[24.5647,0.8]],"ta":[[25.3851,0.8]],"mn":[[26.2055,0.95]],"ma":[[27.1759,0.95]],"fn":[[28.1463,1.15]],"fa":[[29.3167,1.15]]},"tt":{"kn":[[0.302,0.412],[0.7349,0.412]],"ka":[[1.1678,0.412],[1.6007,0.412]],"sn":[[2.0337,0.375],[2.429,0.375],[2.8244,0.375]],"sa":[[3.2198,0.375],[3.6152,0.375],[4.0106,0.375]],"gn":[[4.406,0.4],[4.8264,0.4],[5.2468,0.4],[5.6673,0.4],[6.0877,0.4],[6.5081,0.4]],"in":[[6.9285,0.45]],"xn":[[7.3989,0.24],[7.6593,0.24],[7.9197,0.24]],"xa":[[8.1801,0.24],[8.4405,0.24]],"on":[[8.7009,0.76]],"oa":[[9.4813,0.76]],"pn":[[10.2617,0.28]],"rn":[[10.5622,1.5],[12.0826,1.5]],"ra":[[13.603,1.5]],"bn":[[15.1234,1.4]],"cn":[[16.5438,2.04]],"ca":[[18.6042,2.04]],"tn":[[20.6646,0.56]],"ta":[[21.245,0.56]],"mn":[[21.8254,0.665]],"ma":[[22.5107,0.665]],"fn":[[23.1961,0.805]],"fa":[[24.0215,0.805]]}};
+const SND=[['nk','스튜디오'],['dr','따뜻하게'],['tt','타이트']];
 const $=i=>document.getElementById(i),copy=o=>JSON.parse(JSON.stringify(o));
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-// ---- 악보 목록: 웹(공용 목록)에 저장해 모두가 본다. 저장할 수 없는 사람의 것은 이 기기에만 남는다
+// ---- 내 악보: 이 기기에 저장하고, Claude 안에서는 내 계정에도 저장한다. 다른 사람에게는 보이지 않는다
 const DEMO={id:'demo',title:'기본 8비트 (예시)',bpm:80,num:4,den:4,swing:0,sec:[],rep:{s:[],e:[],f:[]},chk:[],line:[],at:0,sync:true,
   bars:[['Ck x','xs x','xk xk','xs x'],['xk x','xs x','xk xk','xs xo'],['xk x','xs x','xk xk','xs x'],['xk x','xs x','s s t t','m m f f']]};
-let lib=jget('ds-lib',{}),gone=jget('ds-gone',[]),col=null,me='',netmsg='';if(!lib.demo||lib.demo.at==0)lib.demo=DEMO;
-const OWNER='u_Flhp0R9w5mRuXlVKb2Kmkg',mine=s=>s.id!='demo'&&(!s.sync||(me&&s.by==me)||me==OWNER);
+let lib=jget('ds-lib',{}),gone=jget('ds-gone',[]),col=null,me='';if(!lib.demo||lib.demo.at==0)lib.demo=DEMO;
+const mine=s=>s.id!='demo';
 const valid=s=>s&&Array.isArray(s.bars)&&s.bars.length&&s.bars.every(b=>Array.isArray(b)&&b.length)&&s.num>0&&s.den>0;
 const nums=x=>(Array.isArray(x)?x:[]).filter(Number.isInteger);
 // 남이 저장한 값도 들어오므로 모든 칸을 정해진 형태로 바꾼다
@@ -16,32 +17,17 @@ const tidy=s=>{const o={id:String(s.id||''),title:String(s.title||'').slice(0,80
 for(const k in lib)valid(lib[k])?lib[k]=tidy(lib[k]):delete lib[k];
 const pend={},busyDoc={};
 async function push(id){if(!col||id=='demo')return;if(busyDoc[id]){pend[id]=1;return}busyDoc[id]=1;const s=lib[id],at=s?.at;
-  try{if(s){const {sync,...d}=s;d.by=s.by||me;await col.doc(id).set({json:JSON.stringify(d),at,by:d.by});s.by=d.by;if(s.at==at)s.sync=true}else{await col.doc(id).delete()}netmsg=''}
-  catch{netmsg=s?'이 화면에서는 공용 목록에 저장할 권한이 없어요. "이 기기에만 저장됨"으로 표시된 악보는 다른 사람에게 보이지 않습니다.':'공용 목록에서 지우지 못했어요.'}
+  try{if(s){const {sync,...d}=s;d.by=s.by||me;await col.doc(id).set({json:JSON.stringify(d),at,by:d.by});s.by=d.by;if(s.at==at)s.sync=true}else{await col.doc(id).delete()}}
+  catch{}
   busyDoc[id]=0;jset('ds-lib',lib);if(!$('home').hidden)home(true);if(pend[id]){pend[id]=0;push(id)}}
 let tm={};const store=s=>{if(s.id=='demo'){delete lib.demo;s.id='s'+Date.now().toString(36);history.replaceState(null,'','#'+s.id);lib.demo=copy(DEMO)}s.at=Date.now();s.sync=false;lib[s.id]=s;jset('ds-lib',lib);clearTimeout(tm[s.id]);tm[s.id]=setTimeout(()=>push(s.id),800)};
-// ---- 로그인하지 않은 사람도 보게: 목록을 페이지 안에도 담아 둔다. 주인이 목록을 바꾸면 새 목록을 담아 페이지를 다시 저장
-let boss=false,acted=false,sending=false;
-const SHARED=(()=>{try{return JSON.parse($('shared').textContent).filter(valid).map(s=>({...tidy(s),sync:true}))}catch{return[]}})();
-for(const s of SHARED)if(s.id&&!gone.includes(s.id)&&(!lib[s.id]||lib[s.id].at<s.at))lib[s.id]=s;
-{const ids=new Set(SHARED.map(s=>s.id));for(const k in lib)if(k!='demo'&&lib[k].sync&&!ids.has(k))delete lib[k]}
-const pubList=()=>Object.values(lib).filter(s=>s.id!='demo'&&s.sync).sort((a,b)=>a.id<b.id?-1:1),sig=a=>a.map(s=>s.id+':'+s.at).sort().join();
-const stale=()=>boss&&col&&sig(pubList())!=sig(SHARED);
-async function sendPublic(){
-  if(sending||!stale()||Object.values(busyDoc).some(Boolean))return;sending=true;$('pubmsg').textContent='바뀐 목록을 모든 사람에게 보이게 하는 중이에요.';
-  try{const a=await window.claude.use('artifact'),t=await(await fetch('page.txt')).text(),mark='<script id="shared" type="application/json">[]<'+'/script>';if(!a||!t.includes(mark))throw 0;
-    const data=JSON.stringify(pubList().map(({sync,by,...s})=>s)).replace(/</g,'\\u003c');await a.publish(t.replace(mark,()=>mark.replace('[]',()=>data)))}
-  catch(e){if(e?.code!='conflict')$('pubmsg').textContent='아직 모든 사람에게 반영하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}sending=false}
-let pt=0;const pubUI=()=>{const on=stale();$('pub').hidden=!on;if(on&&!sending)$('pubmsg').textContent='로그인하지 않은 사람의 목록에는 아직 반영되지 않은 변경이 있어요.';if(on&&acted){clearTimeout(pt);pt=setTimeout(()=>{if(!$('home').hidden)sendPublic()},1500)}};
-$('pubgo').onclick=()=>sendPublic();
 const parse=x=>{try{const d=x.data(),s=JSON.parse(d.json);return valid(s)?{...tidy(s),id:x.id,by:String(d.by||s.by||''),sync:true}:null}catch{return null}};
-(async()=>{try{const d=await window.claude?.use?.('db');if(!d)return;const u=await window.claude.use('user').catch(()=>null);try{me=await u?.id()||'';boss=await u?.isOwner()||false}catch{}const c=d.collection('scores');let first=true;
-  c.onSnapshot(async g=>{if(g.metadata?.fromCache)return;const seen={},cur=S&&lib[S.id];
+if(document.documentElement.dataset.web)for(const k in lib)if(lib[k].sync&&k!='demo')delete lib[k]; // 예전 공용 목록에서 받아 둔 것은 지운다
+(async()=>{try{const d=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');if(!d||!u)return;me=await u.id()||'';if(!me)return;const c=d.collection('data/users/'+me);let first=true;
+  c.onSnapshot(g=>{if(g.metadata?.fromCache)return;const seen={},cur=S&&lib[S.id];
     for(const x of g.docs){const s=parse(x);seen[x.id]=1;if(!s||gone.includes(x.id))continue;const l=lib[x.id];if(!l||l.at<s.at||(l.at==s.at&&!l.sync))lib[x.id]=s}
     for(const k in lib)if(!seen[k]&&lib[k].sync&&k!='demo')delete lib[k];
-    if(first){first=false;col=c;
-      try{if(me)for(const x of(await d.collection('data/users/'+me).get()).docs){const s=parse(x);if(s&&!gone.includes(s.id)&&(!lib[s.id]||lib[s.id].at<s.at))lib[s.id]={...s,sync:false,by:me}}}catch{}
-      if(me)for(const k in lib)if(!lib[k].sync&&k!='demo')push(k)}
+    if(first){first=false;col=c;for(const k in lib)if(!lib[k].sync&&k!='demo')push(k)}
     jset('ds-lib',lib);
     if(!$('home').hidden)home(true);else if(S&&cur&&lib[S.id]!==cur&&lib[S.id]&&edit==null&&!timer&&$('fix').hidden)open(S.id)
   },()=>{})}catch{}})();
@@ -52,15 +38,15 @@ let strips=[];
 // ---- 화면 전환
 let S=null,V={},geo=null,head=null,lit=null,edit=null,eb=0,undo=[];
 const show=v=>{for(const k of['home','prog','prac'])$(k).hidden=k!=v;scrollTo(0,0)};
-function home(keep){if(!keep)show('home');$('net').textContent=netmsg;$('net').hidden=!netmsg;pubUI();const a=Object.values(lib).sort((x,y)=>y.at-x.at),ul=$('lib');ul.textContent='';
+function home(keep){if(!keep)show('home');const a=Object.values(lib).sort((x,y)=>y.at-x.at),ul=$('lib');ul.textContent='';
   if(!a.length)ul.innerHTML='<li>아직 악보가 없어요. 위에서 사진을 올려 보세요.</li>';
-  for(const s of a){const li=document.createElement('li');li.innerHTML='<button class="go"><b></b><small></small></button><button class="x">삭제</button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}${s.id!='demo'&&!s.sync?' · 이 기기에만 저장됨':''}`;
+  for(const s of a){const li=document.createElement('li');li.innerHTML='<button class="go"><b></b><small></small></button><button class="x">삭제</button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
     li.querySelector('.go').onclick=()=>location.hash=s.id;const x=li.querySelector('.x');x.hidden=!mine(s);
-    x.onclick=()=>{if(x.dataset.sure){acted=true;delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id));home()}else{x.dataset.sure=1;x.textContent='정말 삭제';setTimeout(()=>{delete x.dataset.sure;x.textContent='삭제'},3000)}};ul.append(li)}}
+    x.onclick=()=>{if(x.dataset.sure){delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id));home()}else{x.dataset.sure=1;x.textContent='정말 삭제';setTimeout(()=>{delete x.dataset.sure;x.textContent='삭제'},3000)}};ul.append(li)}}
 function open(id){S=lib[id];if(!S)return home();V={bpm:S.bpm||90,sw:S.swing?'full':'off',click:true,drum:true,count:true,auto:false,awake:true,mute:[],...jget('ds-v-'+id,{}),mode:'all',from:0,to:S.bars.length};
   edit=null;undo=[];$('sheet').hidden=true;strips=[];idb(t=>t.get(id)).then(r=>{strips=r||[];if(edit!=null)sheet()});$('fix').hidden=true;$('shmsg').textContent='';$('shbox').hidden=true;show('prac');ui();draw()}
 function route(){stop();fctl?.abort();if(location.hash.startsWith('#a=')){fromLink(location.hash).then(s=>{if(!s){history.replaceState(null,'',location.pathname);home();$('err').textContent='악보 링크가 잘렸거나 잘못됐어요. 링크를 다시 받아 주세요.';$('err').hidden=false;return}if(!lib[s.id])store(s);history.replaceState(null,'','#'+s.id);route()});return}const h=location.hash.slice(1);h&&lib[h]?open(h):home()}
-addEventListener('hashchange',route);$('back').onclick=()=>{acted=true;location.hash='';if(!location.hash)route()};
+addEventListener('hashchange',route);$('back').onclick=()=>{location.hash='';if(!location.hash)route()};
 const saveV=()=>jset('ds-v-'+S.id,{bpm:V.bpm,sw:V.sw,click:V.click,drum:V.drum,count:V.count,auto:V.auto,awake:V.awake,mute:V.mute});
 
 // ---- 올리기
@@ -68,7 +54,7 @@ let ctl=null;
 async function claudeEye(){const sample=await Promise.race([window.claude?.use?.('sample')??null,new Promise(r=>setTimeout(r,15000,null))]).catch(()=>null);return{sample,lim:await sample?.limits?.().catch(()=>null)}}
 async function take(files){files=[...files];if(!files.length)return;const er=t=>{$('err').textContent=t;$('err').hidden=!t};er('');
   const {sample,lim}=await claudeEye();
-  if(!sample||!lim?.images)return er('링크로 들어온 화면에서는 사진을 읽을 수 없어요. 아래 목록의 악보로 연습하거나 빈 악보로 직접 만들 수 있습니다.');
+  if(!sample||!lim?.images)return openAi();
   ctl=new AbortController();show('prog');$('pg').textContent='';$('pbar').removeAttribute('value');$('pmsg').textContent='파일을 여는 중이에요.';let marks=[];
   try{const {score,strips:st}=await readScore(sample,files,ctl.signal,{max:lim.images.maxCount||1,
       page:(p,m)=>{$('pmsg').textContent=m;$('pg').textContent='';$('pg').append(p)},
@@ -76,9 +62,18 @@ async function take(files){files=[...files];if(!files.length)return;const er=t=>
       done:(i,ok,d,n)=>{marks[i]?.classList.add(ok?'ok':'bad');$('pbar').value=d;$('pmsg').textContent=`${n}줄 가운데 ${d}줄을 읽었어요.`}});
     score.id='s'+Date.now().toString(36);store(score);await idb(t=>t.put(st,score.id));location.hash=score.id}
   catch(e){home();if(e?.code!='cancelled')er(errText(e))}finally{ctl=null;$('file').value=''}}
+if($('kfile'))$('kfile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(!localStorage.getItem('ds-key'))return $('kmsg').textContent='먼저 API 키를 저장해 주세요.';$('ai').hidden=true;take(f)};
 $('file').onchange=e=>take(e.target.files);$('pstop').onclick=()=>{ctl?.abort();home()};
 const dr=$('drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');take(e.dataTransfer.files)};
 addEventListener('paste',e=>{if(!$('home').hidden&&e.clipboardData?.files.length)take(e.clipboardData.files)});
+// 자기 Claude 앱에서 읽고 답을 붙여 넣기: 계정을 연결하지 않고 본인의 Claude를 쓴다
+const openAi=()=>{$('ai').hidden=false;$('aimsg').textContent='';$('ai').scrollIntoView({block:'start'})};
+$('aigo').onclick=()=>{const done=ok=>$('aimsg').textContent=ok?'요청문을 복사했어요. Claude에 악보 사진을 붙이고, 요청문을 붙여 넣어 보내세요.':'자동으로 복사하지 못했어요. 아래 요청문을 직접 복사해 주세요.';$('aireq').value=PAGE_ASK;
+  if(!navigator.clipboard){$('aireqbox').open=true;return done(false)}navigator.clipboard.writeText(PAGE_ASK).then(()=>done(true),()=>{$('aireqbox').open=true;done(false)})};
+$('aireq').value=PAGE_ASK;$('aix').onclick=()=>$('ai').hidden=true;
+$('aipaste').onclick=async()=>{try{$('aians').value=await navigator.clipboard.readText()}catch{$('aians').focus();$('aimsg2').textContent='칸을 길게 눌러 붙여 넣어 주세요.'}};
+$('aiform').onsubmit=e=>{e.preventDefault();const m=$('aimsg2');try{const s=fromAnswer($('aians').value);s.id='s'+Date.now().toString(36);$('aians').value='';m.textContent='';$('ai').hidden=true;store(s);location.hash=s.id}catch(x){m.textContent=x?.say||'악보를 만들 수 없는 답이에요. Claude의 답을 처음부터 끝까지 복사했는지 확인해 주세요.'}};
+$('askai')&&($('askai').onclick=openAi);
 $('blank').onsubmit=e=>{e.preventDefault();const [num,den]=$('nsig').value.split('/').map(Number),n=Math.max(1,Math.min(64,+$('nbars').value||4)),s={id:'s'+Date.now().toString(36),title:'새 악보',bpm:90,num,den,swing:0,sec:[],rep:{s:[],e:[],f:[]},chk:[],line:[]};s.bars=Array.from({length:n},()=>Array(beatsOf(s)).fill('. . . .'.slice(0,compound(s)?5:7)));store(s);location.hash=s.id;setTimeout(()=>startEdit(0),50)};
 
 // ---- 악보 링크: 악보를 주소 안에 담아 설치형 웹앱으로 보낸다
@@ -98,9 +93,10 @@ const btn=(id,on,t,a='')=>`<button id="${id}" aria-pressed="${!!on}" ${a}>${esc(
 function ui(){
   if(!$('tin'))$('ttl').textContent=S.title||'제목 없음';$('info').textContent=`${S.num}/${S.den}박자, ${S.bars.length}마디, ${S.bpm?'원래 속도 '+S.bpm:'원래 속도 표시 없음'}`;
   if(!$('bpmin'))$('out').innerHTML=`<span style="border-bottom:2px dotted">${V.bpm}</span><small>BPM</small>`;$('bpm').value=V.bpm;
-  $('secs').innerHTML=btn('m-all',V.mode=='all','전체')+secs().map((q,i)=>btn('m-'+i,V.mode==i,`${q.name} ${q.from+1}–${q.to}마디`)).join('');
+  $('allb').innerHTML=btn('m-all',V.mode=='all','전체');$('secs').innerHTML=secs().map((q,i)=>btn('m-'+i,V.mode==i,`${q.name} ${q.from+1}–${q.to}`)).join('');$('rgo').setAttribute('aria-pressed',V.mode=='r');
+  $('snds').innerHTML='<span>드럼 소리</span>'+SND.map(([k,t])=>btn('k-'+k,k==kitK,t)).join('');
   $('r1').value=V.from+1;$('r2').value=V.to;$('r1').max=$('r2').max=S.bars.length;
-  $('sws').innerHTML=[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>btn('w-'+k,V.sw==k,t)).join('');
+  $('sws').innerHTML='<span>리듬 느낌</span>'+[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>btn('w-'+k,V.sw==k,t)).join('');
   $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 소리'],['count','예비박'],['auto','반복할 때마다 +5'],['awake','화면 켜두기']].map(([k,t])=>btn('o-'+k,V[k],t)).join('');
   const p=partsIn();$('parts').innerHTML=p.length>1?'<span>들을 악기</span>'+p.map(k=>btn('p-'+k,!V.mute.includes(k),NAMES[k])).join(''):'';
   $('tip').textContent=edit!=null?'고칠 마디를 누르세요.':!$('fix').hidden?'틀린 마디를 누르면 번호가 위 칸에 들어갑니다.':'악보의 마디를 누르면 그 마디만 반복합니다.';
@@ -110,7 +106,8 @@ function ui(){
 function draw(){if(!S||$('prac').hidden)return;geo=drawScore($('score'),S,{edit,from:V.mode=='all'?null:V.from,to:V.to});head=$('score').querySelector('#hd');lit=null;qsoft()}
 const setMode=(m,f,t)=>{const was=!!timer;stop();V.mode=m;V.from=m=='all'?0:f;V.to=m=='all'?S.bars.length:t;ui();draw();if(was)play()};
 const on=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.id.slice(2),b),$(b.id)?.focus({preventScroll:true})});
-on('secs',k=>{if(k=='all')setMode('all');else{const q=secs()[k];setMode(+k,q.from,q.to)}});
+on('allb',()=>setMode('all'));on('secs',k=>{const q=secs()[k];setMode(+k,q.from,q.to)});
+on('snds',k=>pickKit(k));
 on('sws',k=>{V.sw=k;ui();saveV()});on('opts',k=>{V[k]=!V[k];if(k=='awake')V.awake?stayOn():letOff();ui();saveV()});
 on('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k];ui();saveV()});
 $('rgo').onclick=()=>{const n=S.bars.length,a=Math.max(1,Math.min(n,+$('r1').value||1)),b=Math.max(1,Math.min(n,+$('r2').value||n));setMode('r',Math.min(a,b)-1,Math.max(a,b))};
@@ -134,7 +131,7 @@ $('score').onclick=e=>{const b=e.target.closest('[data-b]')?.dataset.b??e.target
 
 // ---- 수정하기: 틀린 마디를 받아 원본 줄을 다시 읽고, 바뀐 곳을 보여 준 뒤 고친다
 let fctl=null;
-function openFix(){stop();$('fix').hidden=false;$('fbars').value=V.mode=='all'?S.chk.map(i=>i+1).join(', '):(V.to-V.from==1?V.from+1:'');$('fnote').value='';$('fout').textContent='';$('fmsg').textContent='';$('fphoto').hidden=!!strips.length;ui();$('fix').scrollIntoView({block:'start'})}
+function openFix(){stop();$('fix').hidden=false;const can=!document.documentElement.dataset.web||!!localStorage.getItem('ds-key');$('fgo').hidden=$('fall').hidden=$('fnote').parentNode.hidden=!can;$('fbars').value=V.mode=='all'?S.chk.map(i=>i+1).join(', '):(V.to-V.from==1?V.from+1:'');$('fnote').value='';$('fout').textContent='';$('fmsg').textContent='';$('fphoto').hidden=!can||!!strips.length;ui();$('fix').scrollIntoView({block:'start'})}
 function pickBar(b){const w=wanted();$('fbars').value=(w.includes(b)?w.filter(x=>x!=b):[...w,b].sort((x,y)=>x-y)).map(x=>x+1).join(', ')}
 function closeFix(){fctl?.abort();$('fix').hidden=true;ui()}
 $('fx').onclick=closeFix;
@@ -225,20 +222,30 @@ $('rem').onclick=()=>change(()=>{S.bars.splice(edit,1);S.line.splice(edit,1);shi
 for(const [i,k] of[['rs','s'],['re','e'],['e1','f']])$(i).onclick=()=>change(()=>S.rep[k]=S.rep[k].includes(edit)?S.rep[k].filter(x=>x!=edit):[...S.rep[k],edit]);
 $('mt').onchange=e=>{S.title=e.target.value.trim();store(S);ui()};$('mb').onchange=e=>{const v=+e.target.value;S.bpm=v>=30&&v<=220?Math.round(v):0;store(S);if(S.bpm)bpm(S.bpm);else ui()};$('ms').onchange=e=>{S.swing=+e.target.value;store(S)};
 
-// ---- 소리: Virtuosity Drums 녹음(CC0). kit.mp3 안의 [시작, 길이] 초
-let ac=null,bus,snd=null,skew=0,raw=fetch('kit.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),prev={},timer=0,next=0,q=[],raf=0,seq=[],si=0,sb=0,quiet=false,busy=false,rowNow=-1;
+// ---- 소리: Naked Drums(Wilkinson Audio)와 DRSKit(DrumGizmo), 둘 다 CC BY 4.0. kit-*.mp3 안의 [시작, 길이] 초
+let ac=null,bus,KIT=null,snd=null,skew=0,kitK=KITS[jget('ds-kit','nk')]?jget('ds-kit','nk'):'nk',raw={},bufs={},prev={},timer=0,next=0,q=[],raf=0,seq=[],si=0,sb=0,quiet=false,busy=false,rowNow=-1;
 const qsoft=()=>{quiet=oneLine(S)&&/S/.test(S.bars.flat().join(''))}; // 스네어 악센트 연습은 보통 음을 작게
+const fetchKit=k=>raw[k]??=fetch('kit-'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{raw[k]=null;return null});
+let act='';fetchKit(kitK);
+async function loadKit(k){
+  if(!bufs[k]){const b=await fetchKit(k);if(!b)return false;try{const a=await ac.decodeAudioData(b.slice(0)),d=a.getChannelData(0);let m=0,at=0;for(let i=0;i<a.sampleRate*.25;i++)if(Math.abs(d[i])>m){m=Math.abs(d[i]);at=i}bufs[k]={a,skew:at/a.sampleRate-.101};raw[k]=null}catch{return false}}
+  if(k!=kitK)return false;act=k;snd=bufs[k].a;skew=bufs[k].skew;KIT=KITS[k];prev={};return true}
+// 소리 고르기: 연주 중이면 바로 바뀌고, 멈춰 있으면 짧게 들려준다
+async function pickKit(k){kitK=k;jset('ds-kit',k);ui();const m=$('sndmsg');m.textContent=bufs[k]?'':'소리를 불러오는 중이에요.';await init();if(kitK!=k)return;m.textContent=act==k?'':'소리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+  if(timer||act!=k||$('prac').hidden)return;if(bus)bus.disconnect();mkbus();const t=ac.currentTime+.06;['xk','x','xS','x','xk','xk','xS','tt','t','m','f','Ck'].forEach((n,i)=>{for(const l of new Set(n))hit(l,t+i*.3)})}
+const mkbus=()=>{bus=ac.createGain();bus.gain.value=.9;const cp=ac.createDynamicsCompressor();cp.threshold.value=-8;cp.ratio.value=4;bus.connect(cp).connect(ac.destination)};
 async function init(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
-  if(!snd){const b=await raw;if(b)try{snd=await ac.decodeAudioData(b);const d=snd.getChannelData(0);let m=0,at=0;for(let i=0;i<snd.sampleRate*.25;i++)if(Math.abs(d[i])>m){m=Math.abs(d[i]);at=i}skew=at/snd.sampleRate-.101}catch{}raw=null}
+  if(act!=kitK)await loadKit(kitK);
 }
 const beep=(t,v,f)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+.05);o.connect(g).connect(bus);o.start(t);o.stop(t+.05)};
 let ring=null;
-function hit(l,t){const k=l.toLowerCase(),a=l!=k;const kk=k=='m'?'t':k;/* 미들탐은 하이탐 녹음을 낮춰서 쓴다 */let n=k=='g'||(k=='s'&&!a&&quiet)?'gn':kk+(a?'a':'n');const list=KIT[n]||KIT[kk+'n'];if(!list)return;
+function hit(l,t){const k=l.toLowerCase(),a=l!=k;if(!snd)return beep(t,a?.3:.12,k=='k'?120:k=='s'||k=='g'?320:700);
+  const kk=k;let n=k=='g'||(k=='s'&&!a&&quiet)?'gn':kk+(a?'a':'n');const list=KIT[n]||KIT[kk+'n'];if(!list)return;
   if(!snd)return beep(t,a?.3:.12,k=='k'?120:k=='s'||k=='g'?320:700);
   let j=0;if(list.length>1){j=Math.random()*(list.length-1)|0;if(j>=prev[n])j++;prev[n]=j}
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=snd;if(k=='m')s.playbackRate.value=.82;g.gain.setValueAtTime((a&&!KIT[kk+'a']?1.3:1)*(.93+Math.random()*.07),t);s.connect(g).connect(bus);s.start(t,Math.max(0,list[j][0]+skew),list[j][1]);
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=snd;g.gain.setValueAtTime((a&&!KIT[kk+'a']?1.3:1)*(.93+Math.random()*.07),t);s.connect(g).connect(bus);s.start(t,Math.max(0,list[j][0]+skew),list[j][1]);
   if('xp'.includes(k)&&ring){ring.gain.setTargetAtTime(0,t,.015);ring=null}if(k=='o')ring=g}
 // 스윙: 악보 위치 u(0~1) → 시간(0~1)
 const ratio=()=>({full:2/3,light:.58,off:.5})[V.sw]||.5;
@@ -269,7 +276,7 @@ function frame(){
 }
 function stop(){clearInterval(timer);timer=0;cancelAnimationFrame(raf);q=[];ring=null;if(bus){bus.gain.value=0;bus.disconnect();bus=null}lit?.style.removeProperty('--ink');lit=null;head?.setAttribute('visibility','hidden');label('▶ 재생')}
 async function play(){if(busy||timer)return;busy=true;const id=S.id;await init();busy=false;if(!S||S.id!=id||$('prac').hidden)return;
-  bus=ac.createGain();bus.gain.value=.9;const cp=ac.createDynamicsCompressor();cp.threshold.value=-8;cp.ratio.value=4;bus.connect(cp).connect(ac.destination);
+  if(bus)bus.disconnect();mkbus();
   seq=[...(V.count?[-1]:[]),...seqOf()];si=sb=0;rowNow=-1;q=[];next=ac.currentTime+.1;timer=setInterval(tick,25);tick();label('■ 정지');frame()}
 $('play').onclick=()=>timer?stop():play();
 addEventListener('keydown',e=>{if(e.code=='Space'&&!$('prac').hidden&&!/BUTTON|INPUT|SELECT|A/.test(e.target.tagName)){e.preventDefault();timer?stop():play()}});
