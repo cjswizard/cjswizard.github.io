@@ -199,7 +199,7 @@ function sheet(){
   $('divs').innerHTML='<span>칸 수</span>'+(compound(S)?[1,3,6]:[1,2,3,4,6,8]).concat(d).filter((x,i,a)=>a.indexOf(x)==i).map(n=>btn('d-'+n,n==d,n)).join('');
   $('grid').style.gridTemplateColumns=`78px repeat(${d},minmax(0,${d<4?90:120}px))`;
   $('grid').innerHTML='<span></span>'+sl.map((_,i)=>`<span class="q">${i+1}</span>`).join('')+ROWS.map(([p,cy])=>`<span>${NAMES[p]}</span>`+sl.map((t,i)=>{const c=[...t].find(l=>cy.includes(l))||'',u=c&&c!=c.toLowerCase();return`<button id="g-${p}${i}" class="${c=='g'?'g':c?'on':''}" aria-label="${NAMES[p]} ${i+1}번 칸 ${c?WORD[c]||(u?'세게':'켜짐'):'꺼짐'}">${c?WORD[c]||(u?'세게':'●'):''}</button>`}).join('')).join('');
-  $('undo').disabled=!undo.length;$('rem').disabled=S.bars.length<2;$('cprev').disabled=!edit;
+  pasteUI();$('undo').disabled=!undo.length;$('rem').disabled=S.bars.length<2;$('cprev').disabled=!edit;
   for(const [i,k] of[['rs','s'],['re','e'],['e1','f']])$(i).setAttribute('aria-pressed',S.rep[k].includes(edit));
   if(document.activeElement?.closest('#meta')==null){$('mt').value=S.title;$('mb').value=S.bpm||'';$('ms').value=S.swing==8?8:16}
 }
@@ -210,6 +210,17 @@ const shift=(at,by)=>{const m=a=>a.filter(x=>by>0||x!=at).map(x=>x>(by>0?at:at-1
 $('undo').onclick=()=>{const u=undo.pop();if(!u)return;Object.assign(S,u);edit=Math.min(edit,S.bars.length-1);if(V.mode=='all')V.to=S.bars.length;store(S);ui();draw();sheet()};
 $('cprev').onclick=()=>change(()=>S.bars[edit]=[...S.bars[edit-1]]);
 $('ins').onclick=()=>change(()=>{S.bars.splice(edit+1,0,S.bars[edit].map(b=>slots(b).map(()=>'.').join(' ')));if(S.line.length)S.line.splice(edit+1,0,S.line[edit]);shift(edit,1);edit++});
+// 마디 복사해서 넣기: 한 마디나 여러 마디를 복사해 덮어쓰거나 사이에 끼운다. 박자가 같으면 다른 악보에도 넣을 수 있다
+let clip=null,cpAt=-1;
+{const d=document.createElement('div');d.className='o';d.id='cprow';d.style.cssText='background:var(--soft);border-radius:10px;padding:10px;margin-top:12px';
+d.innerHTML='<label>복사할 마디 <input id="c1" type="number" inputmode="numeric" min="1" aria-label="복사 시작 마디" style="width:64px"></label><label>~ <input id="c2" type="number" inputmode="numeric" min="1" aria-label="복사 끝 마디" style="width:64px"></label><button id="cgo">복사</button><span id="cmsg" role="status" style="flex-basis:100%"></span><button id="cover">여기에 덮어쓰기</button><button id="cins">이 마디 뒤에 끼워 넣기</button>';
+d.querySelectorAll('button').forEach(b=>b.style.cssText='background:var(--bg);font-weight:700');$('ins').closest('.o').before(d)}
+const pasteUI=()=>{if(cpAt!=edit){cpAt=edit;$('c1').value=$('c2').value=edit+1}$('c1').max=$('c2').max=S.bars.length;const ok=clip&&clip.nb==beatsOf(S)&&clip.den==S.den;$('cover').disabled=$('cins').disabled=!ok;
+  $('cmsg').textContent=!clip?'복사한 뒤 넣을 마디로 옮겨 가세요.':ok?`${clip.name} 복사됨. 지금 ${edit+1}마디를 보고 있어요.`:'복사한 마디와 박자가 달라서 이 악보에는 넣을 수 없어요.'};
+$('cgo').onclick=()=>{const n=S.bars.length,g=i=>Math.max(1,Math.min(n,Math.round(+$(i).value)||edit+1)),x=g('c1'),y=g('c2'),a=Math.min(x,y),b=Math.max(x,y);$('c1').value=a;$('c2').value=b;
+  clip={bars:copy(S.bars.slice(a-1,b)),nb:beatsOf(S),den:S.den,name:a==b?a+'마디':`${a}~${b}마디`};pasteUI()};
+$('cover').onclick=()=>{if(clip)change(()=>{const ln=S.line[edit];clip.bars.forEach((b,i)=>{const j=edit+i;if(j>=S.bars.length&&S.line.length)S.line[j]=ln;S.bars[j]=[...b]});S.chk=S.chk.filter(x=>x<edit||x>=edit+clip.bars.length)})};
+$('cins').onclick=()=>{if(clip)change(()=>{const k=clip.bars.length;S.bars.splice(edit+1,0,...copy(clip.bars));if(S.line.length)S.line.splice(edit+1,0,...Array(k).fill(S.line[edit]));shift(edit,k);edit++})};
 $('rem').onclick=()=>change(()=>{S.bars.splice(edit,1);S.line.splice(edit,1);shift(edit,-1)});
 for(const [i,k] of[['rs','s'],['re','e'],['e1','f']])$(i).onclick=()=>change(()=>S.rep[k]=S.rep[k].includes(edit)?S.rep[k].filter(x=>x!=edit):[...S.rep[k],edit]);
 $('mt').onchange=e=>{S.title=e.target.value.trim();store(S);ui()};$('mb').onchange=e=>{const v=+e.target.value;S.bpm=v>=30&&v<=220?Math.round(v):0;store(S);if(S.bpm)bpm(S.bpm);else ui()};$('ms').onchange=e=>{S.swing=+e.target.value;store(S)};
