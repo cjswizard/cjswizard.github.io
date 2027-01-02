@@ -55,9 +55,10 @@ function home(keep){
   const a=listOf(),ul=$('lib');$('manb').textContent=man?'완료':'수정';$('manb').setAttribute('aria-pressed',man);$('manb').hidden=!a.length;if(!a.length)man=false;ul.textContent='';
   a.concat(man?[]:lib.demo||[]).forEach((s,i)=>{const li=document.createElement('li'),sub=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
     if(!man){li.innerHTML='<button class="go"><b></b><small></small></button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=sub;li.firstChild.onclick=()=>location.hash=s.id;return ul.append(li)}
-    li.className='man';li.innerHTML='<input maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="곡명"><div><small></small><button class="u" aria-label="위로">▲</button><button class="d" aria-label="아래로">▼</button><button class="x"></button></div>';
+    li.className='man';li.innerHTML='<input maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="곡명"><div><small></small><button class="u" aria-label="위로">▲</button><button class="d" aria-label="아래로">▼</button><button class="x"></button></div><label class="pb">원래 속도 <input class="sp" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" autocomplete="off" placeholder="없음"></label>';
     const q=c=>li.querySelector(c),t=q('input');t.value=s.title;q('small').textContent=sub;
     t.onchange=()=>{const v=t.value.trim();if(v&&v!=s.title){lib[s.id].title=v;store(lib[s.id])}else t.value=s.title};t.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();t.blur()}};
+    const sp=q('.sp');sp.value=s.bpm||'';sp.oninput=()=>sp.value=sp.value.replace(/\D/g,'');sp.onchange=()=>{setOrig(lib[s.id],sp.value);sp.value=lib[s.id].bpm||'';q('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디`};sp.onkeydown=t.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}};q('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디`;
     q('.u').disabled=!i;q('.d').disabled=i==a.length-1;
     const mv=(by,c)=>{const b=listOf();[b[i],b[i+by]]=[b[i+by],b[i]];number(b);home(true);const n=$('lib').children[i+by]?.querySelector(c);(n?.disabled?$('lib').children[i+by].querySelector(c=='.u'?'.d':'.u'):n)?.focus({preventScroll:true})};
     q('.u').onclick=()=>mv(-1,'.u');q('.d').onclick=()=>mv(1,'.d');
@@ -151,12 +152,19 @@ onPick('parts',k=>{V.mute=V.mute.includes(k)?V.mute.filter(x=>x!=k):[...V.mute,k
 $('rgo').onclick=()=>{const n=S.bars.length,a=Math.max(1,Math.min(n,+$('r1').value||1)),b=Math.max(1,Math.min(n,+$('r2').value||n));setMode('r',Math.min(a,b)-1,Math.max(a,b))};
 const bpm=v=>{V.bpm=Math.max(30,Math.min(220,v));ui();saveV()};
 // 제목 고치기: 제목이나 옆의 버튼을 누르면 바로 입력
-{const h=$('ttl'),b=document.createElement('button');b.id='tbtn';b.textContent='제목 고치기';b.style.cssText='font-size:14px;margin-top:8px';h.after(b);h.style.cursor='pointer';
+{const h=$('ttl'),b=document.createElement('button');b.id='tbtn';b.textContent='제목 고치기';b.style.cssText='font-size:14px;margin:8px 8px 0 0';h.after(b);h.style.cursor='pointer';
 const type=()=>{if($('tin'))return;const s=S;h.innerHTML='<input id="tin" maxlength="80" enterkeyhint="done" autocomplete="off" aria-label="악보 제목" style="width:100%;height:52px;font:700 22px \'Noto Sans KR\',sans-serif;background:#fff;color:#1a1210;border:0">';b.textContent='저장';
   const i=$('tin');i.value=S.title;i.focus();i.select();let ok=true,shut=false;
   const end=()=>{if(shut)return;shut=true;const t=i.value.trim();i.remove();b.textContent='제목 고치기';if(ok&&t&&S.id==s.id&&t!=S.title){S.title=t;store(S)}ui();if(!$('home').hidden)home(true)};
   i.onblur=()=>setTimeout(end,150);i.onkeydown=e=>{e.stopPropagation();if(e.isComposing)return;if(e.key=='Enter'){e.preventDefault();end()}if(e.key=='Escape'){ok=false;end()}}};
 h.onclick=type;b.onclick=()=>{if(!$('tin'))type();else $('tin').blur()}}
+// 원래 속도 고치기. 비워 두면 '표시 없음'
+const setOrig=(s,t)=>{const n=parseInt(t,10),v=n>0?Math.max(30,Math.min(220,n)):0;if(v==s.bpm)return false;s.bpm=v;store(s);const o=jget('ds-v-'+s.id,null);if(o&&v)jset('ds-v-'+s.id,{...o,bpm:v});return true};
+{const b=document.createElement('button');b.id='sbtn';b.textContent='원래 속도 고치기';b.style.cssText='font-size:14px;margin-top:8px';$('tbtn').after(b);
+b.onclick=()=>{if($('sin'))return $('sin').blur();const s=S,w=document.createElement('label');w.style.cssText='display:flex;align-items:center;gap:8px;margin-top:10px';w.innerHTML='원래 속도 <input id="sin" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" autocomplete="off" style="width:90px;text-align:center;font-size:20px;font-weight:700;background:#fff;color:#1a1210;border:0"> BPM';
+  b.after(w);b.textContent='속도 저장';const i=$('sin');i.value=S.bpm||'';i.focus();i.select();let ok=true,shut=false;
+  const end=()=>{if(shut)return;shut=true;const t=i.value;w.remove();b.textContent='원래 속도 고치기';if(ok&&S.id==s.id&&setOrig(S,t)&&S.bpm)bpm(S.bpm);ui();if(!$('home').hidden)home(true)};
+  i.oninput=()=>i.value=i.value.replace(/\D/g,'');i.onblur=()=>setTimeout(end,150);i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();end()}if(e.key=='Escape'){ok=false;end()}}}}
 // BPM 숫자를 누르면 바로 입력
 {const o=$('out');o.tabIndex=0;o.setAttribute('role','button');o.setAttribute('aria-label','속도 직접 입력');o.style.cssText='cursor:pointer;min-width:84px;min-height:48px';
 const type=()=>{if($('bpmin'))return;o.innerHTML='<input id="bpmin" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" autocomplete="off" aria-label="속도, 30에서 220" style="width:84px;height:48px;text-align:center;font-size:28px;font-weight:700;padding:0;background:#fff;color:#8f0d13;border:0">';
