@@ -12,18 +12,25 @@ const valid=s=>s&&Array.isArray(s.bars)&&s.bars.length&&s.bars.every(b=>Array.is
 const nums=x=>(Array.isArray(x)?x:[]).filter(Number.isInteger);
 // 남이 저장한 값도 들어오므로 모든 칸을 정해진 형태로 바꾼다
 const tidy=s=>{const o={id:String(s.id||''),title:String(s.title||'').slice(0,80),bpm:+s.bpm>=30&&+s.bpm<=220?Math.round(+s.bpm):0,num:Math.max(1,Math.min(12,Math.round(+s.num)||4)),den:+s.den==8?8:4,swing:[8,16].includes(+s.swing)?+s.swing:0,
-  sec:(Array.isArray(s.sec)?s.sec:[]).filter(q=>Number.isInteger(q?.bar)).map(q=>({bar:q.bar,name:String(q.name||'').slice(0,16)})),rep:{s:nums(s.rep?.s),e:nums(s.rep?.e),f:nums(s.rep?.f)},chk:nums(s.chk),line:nums(s.line),at:+s.at||0,by:String(s.by||''),sync:!!s.sync};if(Number.isFinite(s.pos))o.pos=s.pos;
+  sec:(Array.isArray(s.sec)?s.sec:[]).filter(q=>Number.isInteger(q?.bar)).map(q=>({bar:q.bar,name:String(q.name||'').slice(0,16)})),rep:{s:nums(s.rep?.s),e:nums(s.rep?.e),f:nums(s.rep?.f)},chk:nums(s.chk),line:nums(s.line),at:+s.at||0,by:String(s.by||''),sync:!!s.sync};if(Number.isFinite(s.pos))o.pos=s.pos;if(s.src){o.src=String(s.src).slice(0,64);o.srcAt=+s.srcAt||0}
   const nb=beatsOf(o);o.bars=s.bars.slice(0,500).map(b=>Array.from({length:nb},(_,i)=>cleanBeat(b[i])));return o};
 for(const k in lib)valid(lib[k])?lib[k]=tidy(lib[k]):delete lib[k];
 const pend={},busyDoc={};
+// ---- 공용 악보: 주인이 고른 곡만 올라간다. 다른 사람은 '가져오기'에서 골라 자기 악보로 복사한다
+let PUB=null,pubCol=null,boss=false;
+const pubDoc=s=>{const {title,bpm,num,den,swing,sec,rep,bars,at,pos}=s;return{json:JSON.stringify({id:s.id,title,bpm,num,den,swing,sec,rep,bars,at,pos}),at}};
+async function publish(id,on){if(!pubCol)return false;try{const s=lib[id];if(on&&s)await pubCol.doc(id).set(pubDoc(s));else await pubCol.doc(id).delete();return true}catch{return false}}
 async function push(id){if(!col||id=='demo')return;if(busyDoc[id]){pend[id]=1;return}busyDoc[id]=1;const s=lib[id],at=s?.at;
-  try{if(s){const {sync,...d}=s;d.by=s.by||me;await col.doc(id).set({json:JSON.stringify(d),at,by:d.by});s.by=d.by;if(s.at==at)s.sync=true}else{await col.doc(id).delete()}}
+  try{if(s){const {sync,...d}=s;d.by=s.by||me;await col.doc(id).set({json:JSON.stringify(d),at,by:d.by});s.by=d.by;if(s.at==at)s.sync=true}else{await col.doc(id).delete()}
+    if(boss&&PUB?.[id])await publish(id,!!s)}
   catch{}
   busyDoc[id]=0;jset('ds-lib',lib);if(!$('home').hidden)home(true);if(pend[id]){pend[id]=0;push(id)}}
 let tm={};const store=s=>{if(s.id=='demo'){delete lib.demo;s.id='s'+Date.now().toString(36);history.replaceState(null,'','#'+s.id);lib.demo=copy(DEMO)}s.at=Date.now();s.sync=false;lib[s.id]=s;jset('ds-lib',lib);clearTimeout(tm[s.id]);tm[s.id]=setTimeout(()=>push(s.id),800)};
 const parse=x=>{try{const d=x.data(),s=JSON.parse(d.json);return valid(s)?{...tidy(s),id:x.id,by:String(d.by||s.by||''),sync:true}:null}catch{return null}};
 if(document.documentElement.dataset.web)for(const k in lib)if(lib[k].sync&&k!='demo')delete lib[k]; // 예전 공용 목록에서 받아 둔 것은 지운다
-(async()=>{try{const d=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');if(!d||!u)return;me=await u.id()||'';if(!me)return;const c=d.collection('data/users/'+me);let first=true;
+(async()=>{try{const d=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');if(!d)return;
+  const pc=d.collection('scores');pc.onSnapshot(g=>{if(g.metadata?.fromCache)return;pubCol=pc;PUB={};for(const x of g.docs){const s=parse(x);if(s)PUB[x.id]=s}if(!$('imp').hidden)shop();if(man&&!$('home').hidden)home(true)},()=>{});
+  if(!u)return;try{boss=await u.isOwner()||false}catch{}me=await u.id()||'';if(!me)return;const c=d.collection('data/users/'+me);let first=true;
   c.onSnapshot(g=>{if(g.metadata?.fromCache)return;const seen={},cur=S&&lib[S.id];
     for(const x of g.docs){const s=parse(x);seen[x.id]=1;if(!s||gone.includes(x.id))continue;const l=lib[x.id];if(!l||l.at<s.at||(l.at==s.at&&!l.sync))lib[x.id]=s}
     for(const k in lib)if(!seen[k]&&lib[k].sync&&k!='demo')delete lib[k];
@@ -43,8 +50,8 @@ let man=false,sure='';
 const listOf=()=>Object.values(lib).filter(s=>s.id!='demo').sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at);
 const number=a=>a.forEach((s,i)=>{if(s.pos!==i){s.pos=i;store(s)}});
 function home(keep){
-  if(!keep){show('home');man=false;sure=''}
-  if(document.activeElement?.matches?.('#lib input'))return; // 이름을 적는 중에는 다시 그리지 않는다
+  if(!keep){show('home');man=false;sure='';$('imp').hidden=true;$('impb').setAttribute('aria-pressed',false)}
+  if(document.activeElement?.matches?.('#lib input:not([type=checkbox])'))return; // 이름을 적는 중에는 다시 그리지 않는다
   const a=listOf(),ul=$('lib');$('manb').textContent=man?'완료':'수정';$('manb').setAttribute('aria-pressed',man);$('manb').hidden=!a.length;if(!a.length)man=false;ul.textContent='';
   a.concat(man?[]:lib.demo||[]).forEach((s,i)=>{const li=document.createElement('li'),sub=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
     if(!man){li.innerHTML='<button class="go"><b></b><small></small></button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=sub;li.firstChild.onclick=()=>location.hash=s.id;return ul.append(li)}
@@ -56,7 +63,21 @@ function home(keep){
     q('.u').onclick=()=>mv(-1,'.u');q('.d').onclick=()=>mv(1,'.d');
     const x=q('.x');x.textContent=sure==s.id?'정말 삭제':'삭제';x.classList.toggle('sure',sure==s.id);
     x.onclick=()=>{if(sure==s.id){sure='';delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id))}else{sure=s.id;setTimeout(()=>{if(sure==s.id){sure='';if(man)home(true)}},4000)}home(true)};
-    ul.append(li)})}
+    if(boss&&PUB){const l=document.createElement('label');l.className='pb';l.innerHTML='<input type="checkbox">공용으로 올리기';const c=l.firstChild;c.checked=!!PUB[s.id];c.onchange=async()=>{c.disabled=true;const on=c.checked,ok=await publish(s.id,on);c.disabled=false;if(!ok)c.checked=!on;$('manmsg').textContent=ok?(on?'공용으로 올렸어요.':'공용에서 내렸어요.')+' 웹앱에는 Claude에게 "공용 목록 업데이트 해"라고 하면 반영됩니다.':'공용 목록을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'};li.append(l)}
+    ul.append(li)});if(!man)$('manmsg').textContent=''}
+// ---- 가져오기
+let shopMsg='';
+const same=(a,b)=>JSON.stringify([a.title,a.bars])==JSON.stringify([b.title,b.bars]);
+async function shop(){
+  let L;if(PUB)L=Object.values(PUB);else{try{const r=await fetch('public.json',{cache:'no-cache'});if(!r.ok)throw 0;L=(await r.json()).filter(valid).map(x=>({...tidy(x)}))}catch{$('impmsg').textContent='공용 악보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';return}}
+  L.sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at);$('impmsg').textContent=L.length?shopMsg:'아직 공용으로 올라온 악보가 없어요.';const ul=$('implist');ul.textContent='';
+  for(const s of L){const li=document.createElement('li');li.innerHTML='<div><b></b><small></small></div><button></button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
+    const all=Object.values(lib).filter(x=>x.id!='demo'),own=lib[s.id],got=all.find(x=>x.src==s.id&&x.srcAt>=s.at)||all.find(x=>same(x,s)),older=!got&&all.some(x=>x.src==s.id),b=li.querySelector('button');
+    b.disabled=!!(own||got);b.textContent=own||got?'추가됨':older?'새 버전 추가':'추가';
+    b.onclick=()=>{const n=tidy({...s,chk:[],line:[],src:s.id,srcAt:s.at});n.id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);delete n.pos;store(n);shopMsg=`"${s.title||'제목 없음'}" 악보를 내 악보에 넣었어요.`;home(true);shop()};ul.append(li)}
+}
+$('impb').onclick=()=>{const p=$('imp');if(!p.hidden){p.hidden=true;$('impb').setAttribute('aria-pressed',false);return}shopMsg='';p.hidden=false;$('impb').setAttribute('aria-pressed',true);$('impmsg').textContent='공용 악보를 불러오는 중이에요.';$('implist').textContent='';shop()};
+$('impx').onclick=()=>$('impb').onclick();
 $('manb').onclick=()=>{document.activeElement?.blur();man=!man;sure='';if(man)number(listOf());home(true)};
 function open(id){S=lib[id];if(!S)return home();V={bpm:S.bpm||90,sw:S.swing?'full':'off',click:true,drum:true,count:true,rest:false,auto:false,awake:true,mute:[],...jget('ds-v-'+id,{}),mode:'all',from:0,to:S.bars.length};
   edit=null;undo=[];$('sheet').hidden=true;strips=[];idb(t=>t.get(id)).then(r=>{strips=r||[];if(edit!=null)sheet()});$('fix').hidden=true;$('shmsg').textContent='';$('shbox').hidden=true;show('prac');ui();draw()}
