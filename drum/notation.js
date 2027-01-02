@@ -27,7 +27,7 @@ function drawScore(svg,s,opt){
   const W=svg.clientWidth||343,one=oneLine(s),nb=beatsOf(s),comp=compound(s);
   const bars=s.bars.map(b=>b.map(x=>reduce(slots(x))));
   const dens=Math.max(...bars.map(b=>b.reduce((a,x)=>a+Math.max(1,x.length),0)),nb*2);
-  const L=one?32:36,per=Math.max(1,Math.min(4,Math.floor((W-L)/(dens*(W<640?15:19)+24)))),bw=(W-L-4)/per,H=one?100:150,y0=one?68:78,rows=Math.ceil(bars.length/per);
+  const L=one?32:36,per=opt.per||Math.max(1,Math.min(4,Math.floor((W-L)/(dens*(W<640?15:19)+24)))),bw=(W-L-4)/per,H=one?100:150,y0=one?68:78,rows=Math.ceil(bars.length/per);
   const Y=b=>(b/per|0)*H+y0,BX=b=>L+(b%per)*bw,pad=20,beatW=(bw-pad-4)/nb;
   const X=(b,q,u)=>BX(b)+pad+q*beatW+u*beatW;
   const hy=l=>one?0:HGT[l.toLowerCase()],INK='var(--ink)';let o='';

@@ -58,11 +58,11 @@ function home(keep){
     x.onclick=()=>{if(sure==s.id){sure='';delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id))}else{sure=s.id;setTimeout(()=>{if(sure==s.id){sure='';if(man)home(true)}},4000)}home(true)};
     ul.append(li)})}
 $('manb').onclick=()=>{document.activeElement?.blur();man=!man;sure='';if(man)number(listOf());home(true)};
-function open(id){S=lib[id];if(!S)return home();V={bpm:S.bpm||90,sw:S.swing?'full':'off',click:true,drum:true,count:true,auto:false,awake:true,mute:[],...jget('ds-v-'+id,{}),mode:'all',from:0,to:S.bars.length};
+function open(id){S=lib[id];if(!S)return home();V={bpm:S.bpm||90,sw:S.swing?'full':'off',click:true,drum:true,count:true,rest:false,auto:false,awake:true,mute:[],...jget('ds-v-'+id,{}),mode:'all',from:0,to:S.bars.length};
   edit=null;undo=[];$('sheet').hidden=true;strips=[];idb(t=>t.get(id)).then(r=>{strips=r||[];if(edit!=null)sheet()});$('fix').hidden=true;$('shmsg').textContent='';$('shbox').hidden=true;show('prac');ui();draw()}
 function route(){stop();fctl?.abort();if(location.hash.startsWith('#a=')){fromLink(location.hash).then(s=>{if(!s){history.replaceState(null,'',location.pathname);home();$('err').textContent='악보 링크가 잘렸거나 잘못됐어요. 링크를 다시 받아 주세요.';$('err').hidden=false;return}if(!lib[s.id])store(s);history.replaceState(null,'','#'+s.id);route()});return}const h=location.hash.slice(1);h&&lib[h]?open(h):home()}
 addEventListener('hashchange',route);$('back').onclick=()=>{location.hash='';if(!location.hash)route()};
-const saveV=()=>jset('ds-v-'+S.id,{bpm:V.bpm,sw:V.sw,click:V.click,drum:V.drum,count:V.count,auto:V.auto,awake:V.awake,mute:V.mute});
+const saveV=()=>jset('ds-v-'+S.id,{bpm:V.bpm,sw:V.sw,click:V.click,drum:V.drum,count:V.count,rest:V.rest,auto:V.auto,awake:V.awake,mute:V.mute});
 
 // ---- 올리기
 let ctl=null;
@@ -113,7 +113,7 @@ function ui(){
   $('snds').innerHTML=SND.map(([k,t])=>pick('radio','snd','k-'+k,k==kitK,t)).join('');
   $('r1').value=V.from+1;$('r2').value=V.to;$('r1').max=$('r2').max=S.bars.length;
   $('sws').innerHTML=[['full','스윙'],['light','약한 스윙'],['off','스윙 없이']].map(([k,t])=>pick('radio','sw','w-'+k,V.sw==k,t)).join('');
-  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 연주'],['count','시작 전 예비박'],['auto','반복마다 속도 +5'],['awake','화면 켜두기']].map(([k,t])=>pick('checkbox','','o-'+k,V[k],t)).join('');
+  $('opts').innerHTML=[['click','메트로놈'],['drum','드럼 연주'],['count','시작 전 예비박'],['rest','반복 전 한 마디 쉬기'],['auto','반복마다 속도 +5'],['awake','화면 켜두기']].map(([k,t])=>pick('checkbox','','o-'+k,V[k],t)).join('');
   const p=partsIn();$('partbx').hidden=p.length<2;$('parts').innerHTML=p.map(k=>pick('checkbox','','p-'+k,!V.mute.includes(k),NAMES[k])).join('');
   $('tip').textContent=edit!=null?'고칠 마디를 누르세요.':!$('fix').hidden?'틀린 마디를 누르면 번호가 위 칸에 들어갑니다.':'악보의 마디를 누르면 그 마디만 반복합니다.';
   const w=$('warn');w.hidden=!S.chk.length||edit!=null;if(!w.hidden){w.innerHTML='<div></div><button id="chkgo">차례로 확인하기</button>';w.firstChild.textContent=`${S.chk.length}개 마디는 읽기가 확실하지 않아요. 물음표가 붙은 마디(${S.chk.slice(0,8).map(i=>i+1).join(', ')}${S.chk.length>8?' 등':''})를 원본과 비교해 주세요.`;$('chkgo').onclick=()=>startEdit(S.chk[0])}
@@ -272,29 +272,38 @@ const unwarp=(t,d,r)=>{const w=unit(d);if(!w||r==.5)return t;const n=Math.floor(
 function tick(){
   if(next<ac.currentTime-.2)next=ac.currentTime+.05;
   while(next<ac.currentTime+.14){
-    const B=60/V.bpm,b=seq[si],r=ratio();
-    if(b<0){beep(next,.3,sb?1000:1500);q.push({t:next,B,b,n:sb})}
+    const B=60/V.bpm,b=seq[si],r=ratio(),nx=seq[si+1]??seq[1];
+    if(b<0){beep(next,.3,sb?1000:1500);q.push({t:next,B,b,nx,n:sb})}
     else{const sl=slots(S.bars[b][sb]||'.');if(V.click)beep(next,.16,sb?1000:1500);
       if(V.drum)sl.forEach((t,i)=>{for(const l of t)if(!V.mute.includes(PART(l)))hit(l,next+B*warp(i/sl.length,sl.length,r))});
-      q.push({t:next,B,b,n:sb,d:sl.length,sl,r})}
-    next+=B;if(++sb>=beatsOf(S)){sb=0;if(++si>=seq.length){si=0;if(seq[0]<0)si=1;if(V.auto&&V.bpm<220){V.bpm=Math.min(220,V.bpm+5);ui();saveV()}}}
+      q.push({t:next,B,b,nx,n:sb,d:sl.length,sl,r})}
+    next+=B;if(++sb>=beatsOf(S)){sb=0;if(++si>=seq.length){si=V.rest?0:1;if(V.auto&&V.bpm<220){V.bpm=Math.min(220,V.bpm+5);ui();saveV()}}}
   }
 }
 const label=t=>{if($('play').textContent!=t)$('play').textContent=t};
 function frame(){
   raf=requestAnimationFrame(frame);const now=ac.currentTime-(ac.outputLatency||0);while(q.length>1&&q[1].t<=now)q.shift();
-  const c=q[0];if(!c||c.t>now)return;if(c.b<0)return label(c.n+1+'…');label('■ 정지');
+  const c=q[0];if(!c||c.t>now)return;if(c.b<0){peek(-1);head.setAttribute('visibility','hidden');lit?.style.removeProperty('--ink');lit=null;toRow(geo.row(c.nx));return label(c.n+1+'…')}label('■ 정지');
   const u=unwarp(Math.min(.9999,(now-c.t)/c.B),c.d,c.r),x=geo.X(c.b,c.n,u),y=geo.Y(c.b);
   for(const [k,v] of[['x1',x],['x2',x],['y1',y+geo.y1],['y2',y+geo.y2],['visibility','visible']])head.setAttribute(k,v);
   let i=Math.floor(u*c.d+1e-6);while(i>=0&&!c.sl[i])i--;
   const g=i<0?null:$('score').querySelector(`[data-n="${c.b}-${c.n}-${i}"]`);
   if(g!==lit){lit?.style.removeProperty('--ink');g?.style.setProperty('--ink','var(--head)');lit=g}
-  const w=geo.row(c.b);if(w!=rowNow){rowNow=w;const top=$('score').getBoundingClientRect().top+w*geo.H,free=innerHeight-$('bar').offsetHeight;if(top<0||top+geo.H*Math.min(2,free/geo.H-.1)>free)scrollTo({top:scrollY+top-Math.min(40,free*.1),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  toRow(geo.row(c.b));
+  // 다음 마디가 앞쪽 줄로 돌아가는데 지금 화면에 안 보이면, 그 줄을 미리 보여 준다
+  const w=geo.row(c.nx),top=$('score').getBoundingClientRect().top+w*geo.H;peek(c.nx!=c.b&&w<geo.row(c.b)&&top<-10?c.nx:-1)
 }
-function stop(){clearInterval(timer);timer=0;cancelAnimationFrame(raf);q=[];ring=null;if(bus){bus.gain.value=0;bus.disconnect();bus=null}lit?.style.removeProperty('--ink');lit=null;head?.setAttribute('visibility','hidden');label('▶ 재생')}
+// 재생 중인 줄로 화면 맞추기: 앞으로 되돌아갈 때는 기다리지 않게 바로 옮긴다
+function toRow(w){if(w==rowNow)return;const back=rowNow>=0&&w<rowNow;rowNow=w;const top=$('score').getBoundingClientRect().top+w*geo.H,free=innerHeight-$('bar').offsetHeight;
+  if(top<0||top+geo.H*Math.min(2,free/geo.H-.1)>free)scrollTo({top:scrollY+top-Math.min(40,free*.1),behavior:back||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})}
+let pk=-1;
+function peek(b){if(b==pk)return;pk=b;const p=$('peek');p.hidden=b<0;if(b<0)return;const a=Math.floor(b/geo.per)*geo.per,n=Math.max(a+1,Math.min(S.bars.length,a+geo.per));drawScore($('peeks'),{...S,bars:S.bars.slice(a,n),rep:null,sec:[],chk:[],n0:a},{per:geo.per});
+  // 지금 치는 줄을 가리지 않는 쪽(위 또는 재생 막대 바로 위)에 둔다
+  const up=$('score').getBoundingClientRect().top+rowNow*geo.H>p.offsetHeight+4;p.classList.toggle('up',up)}
+function stop(){peek(-1);clearInterval(timer);timer=0;cancelAnimationFrame(raf);q=[];ring=null;if(bus){bus.gain.value=0;bus.disconnect();bus=null}lit?.style.removeProperty('--ink');lit=null;head?.setAttribute('visibility','hidden');label('▶ 재생')}
 async function play(){if(busy||timer)return;busy=true;const id=S.id;await init();busy=false;if(!S||S.id!=id||$('prac').hidden)return;
   if(bus)bus.disconnect();mkbus();
-  seq=[...(V.count?[-1]:[]),...seqOf()];si=sb=0;rowNow=-1;q=[];next=ac.currentTime+.1;timer=setInterval(tick,25);tick();label('■ 정지');frame()}
+  seq=[-1,...seqOf()];si=V.count?0:1;sb=0;rowNow=-1;q=[];next=ac.currentTime+.1;timer=setInterval(tick,25);tick();label('■ 정지');frame()}
 $('play').onclick=()=>timer?stop():play();
 addEventListener('keydown',e=>{if(e.code=='Space'&&!$('prac').hidden&&!/BUTTON|INPUT|SELECT|A/.test(e.target.tagName)){e.preventDefault();timer?stop():play()}});
 
