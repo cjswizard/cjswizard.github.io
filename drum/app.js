@@ -12,7 +12,7 @@ const valid=s=>s&&Array.isArray(s.bars)&&s.bars.length&&s.bars.every(b=>Array.is
 const nums=x=>(Array.isArray(x)?x:[]).filter(Number.isInteger);
 // 남이 저장한 값도 들어오므로 모든 칸을 정해진 형태로 바꾼다
 const tidy=s=>{const o={id:String(s.id||''),title:String(s.title||'').slice(0,80),bpm:+s.bpm>=30&&+s.bpm<=220?Math.round(+s.bpm):0,num:Math.max(1,Math.min(12,Math.round(+s.num)||4)),den:+s.den==8?8:4,swing:[8,16].includes(+s.swing)?+s.swing:0,
-  sec:(Array.isArray(s.sec)?s.sec:[]).filter(q=>Number.isInteger(q?.bar)).map(q=>({bar:q.bar,name:String(q.name||'').slice(0,16)})),rep:{s:nums(s.rep?.s),e:nums(s.rep?.e),f:nums(s.rep?.f)},chk:nums(s.chk),line:nums(s.line),at:+s.at||0,by:String(s.by||''),sync:!!s.sync};
+  sec:(Array.isArray(s.sec)?s.sec:[]).filter(q=>Number.isInteger(q?.bar)).map(q=>({bar:q.bar,name:String(q.name||'').slice(0,16)})),rep:{s:nums(s.rep?.s),e:nums(s.rep?.e),f:nums(s.rep?.f)},chk:nums(s.chk),line:nums(s.line),at:+s.at||0,by:String(s.by||''),sync:!!s.sync};if(Number.isFinite(s.pos))o.pos=s.pos;
   const nb=beatsOf(o);o.bars=s.bars.slice(0,500).map(b=>Array.from({length:nb},(_,i)=>cleanBeat(b[i])));return o};
 for(const k in lib)valid(lib[k])?lib[k]=tidy(lib[k]):delete lib[k];
 const pend={},busyDoc={};
@@ -38,11 +38,26 @@ let strips=[];
 // ---- 화면 전환
 let S=null,V={},geo=null,head=null,lit=null,edit=null,eb=0,undo=[];
 const show=v=>{for(const k of['home','prog','prac'])$(k).hidden=k!=v;scrollTo(0,0)};
-function home(keep){if(!keep)show('home');const a=Object.values(lib).sort((x,y)=>y.at-x.at),ul=$('lib');ul.textContent='';
-  if(!a.length)ul.innerHTML='<li>아직 악보가 없어요. 위에서 사진을 올려 보세요.</li>';
-  for(const s of a){const li=document.createElement('li');li.innerHTML='<button class="go"><b></b><small></small></button><button class="x">삭제</button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
-    li.querySelector('.go').onclick=()=>location.hash=s.id;const x=li.querySelector('.x');x.hidden=!mine(s);
-    x.onclick=()=>{if(x.dataset.sure){delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id));home()}else{x.dataset.sure=1;x.textContent='정말 삭제';setTimeout(()=>{delete x.dataset.sure;x.textContent='삭제'},3000)}};ul.append(li)}}
+// 순서: 새 악보가 맨 위, 나머지는 정해 둔 순서, 예시는 맨 아래
+let man=false,sure='';
+const listOf=()=>Object.values(lib).filter(s=>s.id!='demo').sort((x,y)=>(x.pos??-1)-(y.pos??-1)||y.at-x.at);
+const number=a=>a.forEach((s,i)=>{if(s.pos!==i){s.pos=i;store(s)}});
+function home(keep){
+  if(!keep){show('home');man=false;sure=''}
+  if(document.activeElement?.matches?.('#lib input'))return; // 이름을 적는 중에는 다시 그리지 않는다
+  const a=listOf(),ul=$('lib');$('manb').textContent=man?'완료':'수정';$('manb').setAttribute('aria-pressed',man);$('manb').hidden=!a.length;if(!a.length)man=false;ul.textContent='';
+  a.concat(man?[]:lib.demo||[]).forEach((s,i)=>{const li=document.createElement('li'),sub=`${s.num}/${s.den}박자, ${s.bars.length}마디${s.bpm?', 원래 속도 '+s.bpm:''}`;
+    if(!man){li.innerHTML='<button class="go"><b></b><small></small></button>';li.querySelector('b').textContent=s.title||'제목 없음';li.querySelector('small').textContent=sub;li.firstChild.onclick=()=>location.hash=s.id;return ul.append(li)}
+    li.className='man';li.innerHTML='<input maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="곡명"><div><small></small><button class="u" aria-label="위로">▲</button><button class="d" aria-label="아래로">▼</button><button class="x"></button></div>';
+    const q=c=>li.querySelector(c),t=q('input');t.value=s.title;q('small').textContent=sub;
+    t.onchange=()=>{const v=t.value.trim();if(v&&v!=s.title){lib[s.id].title=v;store(lib[s.id])}else t.value=s.title};t.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();t.blur()}};
+    q('.u').disabled=!i;q('.d').disabled=i==a.length-1;
+    const mv=(by,c)=>{const b=listOf();[b[i],b[i+by]]=[b[i+by],b[i]];number(b);home(true);const n=$('lib').children[i+by]?.querySelector(c);(n?.disabled?$('lib').children[i+by].querySelector(c=='.u'?'.d':'.u'):n)?.focus({preventScroll:true})};
+    q('.u').onclick=()=>mv(-1,'.u');q('.d').onclick=()=>mv(1,'.d');
+    const x=q('.x');x.textContent=sure==s.id?'정말 삭제':'삭제';x.classList.toggle('sure',sure==s.id);
+    x.onclick=()=>{if(sure==s.id){sure='';delete lib[s.id];gone=[...gone,s.id].slice(-200);jset('ds-gone',gone);jset('ds-lib',lib);push(s.id);idb(t=>t.delete(s.id))}else{sure=s.id;setTimeout(()=>{if(sure==s.id){sure='';if(man)home(true)}},4000)}home(true)};
+    ul.append(li)})}
+$('manb').onclick=()=>{document.activeElement?.blur();man=!man;sure='';if(man)number(listOf());home(true)};
 function open(id){S=lib[id];if(!S)return home();V={bpm:S.bpm||90,sw:S.swing?'full':'off',click:true,drum:true,count:true,auto:false,awake:true,mute:[],...jget('ds-v-'+id,{}),mode:'all',from:0,to:S.bars.length};
   edit=null;undo=[];$('sheet').hidden=true;strips=[];idb(t=>t.get(id)).then(r=>{strips=r||[];if(edit!=null)sheet()});$('fix').hidden=true;$('shmsg').textContent='';$('shbox').hidden=true;show('prac');ui();draw()}
 function route(){stop();fctl?.abort();if(location.hash.startsWith('#a=')){fromLink(location.hash).then(s=>{if(!s){history.replaceState(null,'',location.pathname);home();$('err').textContent='악보 링크가 잘렸거나 잘못됐어요. 링크를 다시 받아 주세요.';$('err').hidden=false;return}if(!lib[s.id])store(s);history.replaceState(null,'','#'+s.id);route()});return}const h=location.hash.slice(1);h&&lib[h]?open(h):home()}
