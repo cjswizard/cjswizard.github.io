@@ -308,10 +308,10 @@ async function init(){
 const beep=(t,v,f)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+.05);o.connect(g).connect(bus);o.start(t);o.stop(t+.05)};
 let ring=null;
 function hit(l,t){const k=l.toLowerCase(),a=l!=k;if(!snd)return beep(t,a?.3:.12,k=='k'?120:k=='s'||k=='g'?320:700);
-  const kk=k;let n=k=='g'||(k=='s'&&!a&&quiet)?'gn':kk+(a?'a':'n');const list=KIT[n]||KIT[kk+'n'];if(!list)return;
+  const kk=k;const soft=k=='s'&&quiet?(a?.85:.5):1;let n=k=='g'?'gn':kk+(a?'a':'n');const list=KIT[n]||KIT[kk+'n'];if(!list)return;
   if(!snd)return beep(t,a?.3:.12,k=='k'?120:k=='s'||k=='g'?320:700);
   let j=0;if(list.length>1){j=Math.random()*(list.length-1)|0;if(j>=prev[n])j++;prev[n]=j}
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=snd;g.gain.setValueAtTime((a&&!KIT[kk+'a']?1.3:1)*(.93+Math.random()*.07),t);s.connect(g).connect(bus);s.start(t,Math.max(0,list[j][0]+skew),list[j][1]);
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=snd;g.gain.setValueAtTime(soft*(a&&!KIT[kk+'a']?1.3:1)*(.93+Math.random()*.07),t);s.connect(g).connect(bus);s.start(t,Math.max(0,list[j][0]+skew),list[j][1]);
   if('xp'.includes(k)&&ring){ring.gain.setTargetAtTime(0,t,.015);ring=null}if(k=='o')ring=g}
 // 스윙: 악보 위치 u(0~1) → 시간(0~1)
 const ratio=()=>({full:2/3,light:.58,off:.5})[V.sw]||.5;
